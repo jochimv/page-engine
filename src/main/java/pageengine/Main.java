@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.imageio.ImageIO;
+import pageengine.compare.Comparison;
+import pageengine.html.HtmlFile;
 import pageengine.html.HtmlParser;
 import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
@@ -24,6 +26,7 @@ public final class Main {
             Usage:
               render <page.html> <page.png> [--width=800]   draws the page into a picture
               boxes <page.html> [--width=800]               prints every box with its position and size
+              compare <pages> <report> [--width=800]        compares all pages in a folder with Chrome
             """;
 
     /** A mistake in the command, with a message for the user. */
@@ -47,11 +50,10 @@ public final class Main {
         System.exit(exitCode);
     }
 
-    /** Returns 0 if everything went well, 1 if something failed, and 2 if the command was wrong. */
+    /** Returns 0 if everything went well, 1 if something failed or is misplaced, and 2 if the command was wrong. */
     static int run(String[] args, PrintStream out, PrintStream err) {
         try {
-            run(args, out);
-            return 0;
+            return run(args, out) ? 0 : 1;
         } catch (UsageException e) {
             err.println(e.getMessage());
             err.print(USAGE);
@@ -59,12 +61,14 @@ public final class Main {
         } catch (NoSuchFileException e) {
             err.println("File or folder not found: " + e.getFile());
         } catch (IOException e) {
-            err.println("Could not read or write: " + e.getMessage());
+            err.println("Error: " + e.getMessage());
+        } catch (InterruptedException e) {
+            err.println("Interrupted");
         }
         return 1;
     }
 
-    private static void run(String[] args, PrintStream out) throws UsageException, IOException {
+    private static boolean run(String[] args, PrintStream out) throws UsageException, IOException, InterruptedException {
         List<String> arguments = new ArrayList<>();
         int width = DEFAULT_WIDTH;
         for (String arg : args) {
@@ -81,10 +85,16 @@ public final class Main {
             case "render" -> {
                 checkCount(arguments, 2, "render needs a page and the name of the picture.");
                 render(Path.of(arguments.get(0)), Path.of(arguments.get(1)), width);
+                return true;
             }
             case "boxes" -> {
                 checkCount(arguments, 1, "boxes needs one page.");
                 out.print(BoxPrinter.print(layOut(Path.of(arguments.get(0)), width)));
+                return true;
+            }
+            case "compare" -> {
+                checkCount(arguments, 2, "compare needs a folder with pages and a folder for the report.");
+                return Comparison.run(Path.of(arguments.get(0)), Path.of(arguments.get(1)), width, out);
             }
             case "" -> throw new UsageException("No command given.");
             default -> throw new UsageException("Unknown command: " + command);
@@ -114,7 +124,6 @@ public final class Main {
     }
 
     private static BlockBox layOut(Path page, int width) throws IOException {
-        String source = new String(Files.readAllBytes(page), StandardCharsets.UTF_8);
-        return BlockLayout.layOut(HtmlParser.parse(source), width);
+        return BlockLayout.layOut(HtmlParser.parse(HtmlFile.read(page)), width);
     }
 }

@@ -11,8 +11,8 @@ p { padding: 4px; margin-bottom: 4px; background-color: #eeeeee }
 div p { margin-left: 30px }
 div > p { border-left: 6px solid steelblue }
 section div p { background-color: #e0ccff }
-p:hover, .never { background-color: red }
-p[title] { background-color: red }
+p::unknown, p { background-color: red }
+p:unknown(p) { background-color: red }
 </style>
 <p>By element</p>
 <p class="warm">By class</p>
@@ -21,4 +21,4 @@ p[title] { background-color: red }
 <div><p>A child of a div</p>
 <blockquote><p>A descendant of a div, but not a child</p></blockquote></div>
 <section><div><p>Inside a section and a div</p></div></section>
-<p title="x">No rule with an unknown selector applies</p>
+<p>No rule with an unknown selector applies</p>

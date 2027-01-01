@@ -26,16 +26,16 @@ public final class FontFace {
     /** Very long texts are measured in pieces to limit the memory that this takes. */
     private static final int PIECE_LENGTH = 4096;
 
-    private static final FontFace REGULAR = new FontFace("LiberationSans-Regular.ttf");
-    private static final FontFace BOLD = new FontFace("LiberationSans-Bold.ttf");
-    private static final FontFace ITALIC = new FontFace("LiberationSans-Italic.ttf");
-    private static final FontFace BOLD_ITALIC = new FontFace("LiberationSans-BoldItalic.ttf");
+    private static final FontFace REGULAR = new FontFace(false, false);
+    private static final FontFace BOLD = new FontFace(true, false);
+    private static final FontFace ITALIC = new FontFace(false, true);
+    private static final FontFace BOLD_ITALIC = new FontFace(true, true);
 
     private final Font font;
     private final LineMetrics metrics;
 
-    private FontFace(String fileName) {
-        try (InputStream file = FontFace.class.getResourceAsStream(fileName)) {
+    private FontFace(boolean bold, boolean italic) {
+        try (InputStream file = openFile(bold, italic)) {
             font = Font.createFont(Font.TRUETYPE_FONT, file).deriveFont(Map.of(
                     TextAttribute.SIZE, UNITS_PER_EM,
                     TextAttribute.KERNING, TextAttribute.KERNING_ON,
@@ -43,7 +43,7 @@ public final class FontFace {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (FontFormatException e) {
-            throw new IllegalStateException("The font file " + fileName + " is damaged", e);
+            throw new IllegalStateException("A font file is damaged", e);
         }
         metrics = font.getLineMetrics("", CONTEXT);
     }
@@ -53,6 +53,12 @@ public final class FontFace {
             return italic ? BOLD_ITALIC : BOLD;
         }
         return italic ? ITALIC : REGULAR;
+    }
+
+    /** Opens the TrueType file of a face. */
+    public static InputStream openFile(boolean bold, boolean italic) {
+        String style = bold ? (italic ? "BoldItalic" : "Bold") : (italic ? "Italic" : "Regular");
+        return FontFace.class.getResourceAsStream("LiberationSans-" + style + ".ttf");
     }
 
     /** The height above the baseline, in whole pixels. */
