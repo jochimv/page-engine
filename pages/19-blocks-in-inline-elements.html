@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Blocks inside inline elements</title>
+<style>
+div { background-color: #a2c4c9; margin: 6px 0 }
+span { background-color: #f9cb9c }
+.edge { border: 2px solid #b45f06; padding: 0 5px }
+.block { display: block; padding: 4px }
+.inline { display: inline }
+.none { display: none }
+</style>
+Text directly in the body
+<div>A block after it</div>
+and more text.
+<p><span>Before <b class="block">a bold block</b> and after</span></p>
+<p><span class="edge">The border is open <i class="block">around this block</i> on both sides</span></p>
+<p><span class="block">An element as a block</span><span class="block">and another one</span></p>
+<div class="inline">Two blocks</div>
+<div class="inline">in one line</div>
+<div class="none">This is not displayed.</div>
+<p>Some words <span class="none">are not displayed</span> are missing here.</p>

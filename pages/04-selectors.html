@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Selectors</title>
+<style>
+* { margin: 0 }
+body { margin: 10px }
+p { padding: 4px; margin-bottom: 4px; background-color: #eeeeee }
+.warm { background-color: #ffd9b3 }
+.warm.strong { background-color: #ff9966 }
+#single { background-color: #b3e6b3 }
+div p { margin-left: 30px }
+div > p { border-left: 6px solid steelblue }
+section div p { background-color: #e0ccff }
+p:hover, .never { background-color: red }
+p[title] { background-color: red }
+</style>
+<p>By element</p>
+<p class="warm">By class</p>
+<p class="strong warm">By two classes</p>
+<p id="single" class="warm">By id</p>
+<div><p>A child of a div</p>
+<blockquote><p>A descendant of a div, but not a child</p></blockquote></div>
+<section><div><p>Inside a section and a div</p></div></section>
+<p title="x">No rule with an unknown selector applies</p>

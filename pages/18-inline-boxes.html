@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Boxes of inline elements</title>
+<style>
+p { width: 320px; margin: 0 0 12px; background-color: #eeeeee; line-height: 28px }
+span { background-color: #ffe599 }
+.edge { border: 2px solid #bf9000; padding: 2px 6px; margin: 0 10px }
+.empty { border: 3px solid red }
+</style>
+<p>Text with a <span>background</span> in it.</p>
+<p>Text with a <span class="edge">border, padding and margin</span> around a part of it.</p>
+<p>An element that <span class="edge">goes on for more than one line has its left border only at the start and its right border
+only at the end</span> of it.</p>
+<p>An <span class="empty"></span> empty element with a border.</p>
+<p>Elements <span class="edge">in <span class="edge">other <b>elements</b></span></span> here.</p>
+<p>Width and height <span style="width: 200px; height: 100px">do not count</span> for inline elements.</p>

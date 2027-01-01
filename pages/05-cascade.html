@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Cascade and inheritance</title>
+<style>
+p { background-color: #cceecc; padding: 5px }
+.order { background-color: red }
+.order { background-color: #cceecc }
+#specific { background-color: #cceecc }
+p.specific { background-color: red }
+p { color: #003300 }
+.important { background-color: #cceecc !important }
+.parent { color: navy; font-size: 20px; border: 2px solid navy; padding: 6px }
+.parent p { border: inherit }
+.parent .reset { color: initial; font-size: initial }
+.broken { background-color: #cceecc; background-color: nonsense; width: 10 px; color }
+</style>
+<p class="order">The later rule wins. All paragraphs on this page are green.</p>
+<p id="specific" class="specific">The more specific rule wins.</p>
+<p class="important" style="background-color: red">The important rule wins.</p>
+<p style="background-color: #cceecc" class="never">The style attribute wins.</p>
+<p class="broken">Broken declarations are skipped.</p>
+<div class="parent">Text in the parent
+<p>inherits its size but has its own color</p>
+<p class="reset">goes back to the initial values</p></div>

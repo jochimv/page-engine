@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Margins that collapse</title>
+<style>
+body { background-color: white }
+.group { background-color: #d9ead3; margin: 15px 0 }
+.a { height: 20px; background-color: #93c47d; margin: 20px 0 }
+.b { height: 20px; background-color: #6aa84f; margin: 10px 0 30px }
+.negative { margin-top: -10px }
+.empty { margin: 12px 0 18px }
+.closed { border: 1px solid #38761d }
+.padded { padding: 1px 0 }
+</style>
+<div class="group"><div class="a"></div><div class="b"></div><div class="a"></div></div>
+<div class="group closed"><div class="a"></div><div class="b"></div></div>
+<div class="group padded"><div class="a"></div><div class="b"></div></div>
+<div class="group"><div class="a"></div><div class="b negative"></div></div>
+<div class="group"><div class="a"></div><div class="empty"></div><div class="b"></div></div>
+<div class="group"><div class="empty"><div class="empty"></div></div></div>
+<div class="group"><div><div><div class="a"></div></div></div></div>
+<div class="group" style="height: 70px"><div class="a"></div><div class="b"></div></div>
+<div class="group" style="height: 0"><div class="empty"></div></div>
+<div class="group" style="margin-bottom: -5px"><div class="a" style="margin-bottom: -8px"></div></div>
+<div class="a"></div>

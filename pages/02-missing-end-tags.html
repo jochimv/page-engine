@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Missing and wrong end tags</title>
+<style>p, li, dd { background-color: #e8f0ff } div { border: 1px solid navy; padding: 4px }</style>
+<p>This paragraph has no end tag.
+<p>Neither has this one.
+<div>A div closes the paragraph before it.
+<p>Inside the div</span> there is a wrong end tag.</div>
+<ul>
+<li>First item
+<li>Second item
+  <ul><li>An item in a list in an item</ul>
+<li>Third item
+</ul>
+<dl><dt>Word<dd>What it means<dt>Another word<dd>What that means</dl>
+<h2>A heading closed by the wrong tag</h3>
+<p>Text after it.</p></div></section>
+<p>The last paragraph
