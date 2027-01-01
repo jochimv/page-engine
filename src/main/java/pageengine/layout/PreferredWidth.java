@@ -52,7 +52,7 @@ record PreferredWidth(double min, double max) {
         double x = indent;
         for (Segment segment : cut(paragraph, blockStyle, box -> withEdges(box).max)) {
             segment.placeTabs(x);
-            max = Math.max(max, x + segment.neededWidth());
+            max = Math.max(max, x + segment.widthWithoutSpaceAtEnd());
             x = segment.endsLine() ? 0 : x + segment.width();
         }
         return new PreferredWidth(min, max);

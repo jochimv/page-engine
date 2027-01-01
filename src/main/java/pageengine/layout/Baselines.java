@@ -90,7 +90,7 @@ final class Baselines {
     }
 
     /** The space above the baseline in a line with text in this style. What the font does not need is divided by two. */
-    private static double heightAbove(Style style) {
+    static double heightAbove(Style style) {
         TextFont font = style.font();
         return font.ascent() + Math.floor((style.lineHeightInPx() - font.ascent() - font.descent()) / 2);
     }

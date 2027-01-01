@@ -79,6 +79,19 @@ final class Segment {
         return pieces.stream().anyMatch(Piece.Text.class::isInstance) && !Double.isNaN(upToSpace) ? upToSpace : width;
     }
 
+    /** The width without a space that would not show at the end of a line. */
+    double widthWithoutSpaceAtEnd() {
+        double spaceAtEnd = 0;
+        for (Piece piece : pieces) {
+            if (piece instanceof Piece.Text text) {
+                spaceAtEnd = text.keepsSpaces() ? 0 : text.width() - text.withoutSpaceAtEnd().width();
+            } else if (piece.isAtom()) {
+                spaceAtEnd = 0;
+            }
+        }
+        return width() - spaceAtEnd;
+    }
+
     /** Gives tabs their width, which depends on where they are in the line. */
     void placeTabs(double start) {
         double x = start;

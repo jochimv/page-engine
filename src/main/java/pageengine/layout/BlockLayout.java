@@ -61,9 +61,30 @@ public final class BlockLayout {
                         layOutParagraph(box, paragraph, box.x() + leftEdge, contentWidth, givenHeight);
             }
         }
-        box.placeMarker(box.x() + leftEdge);
+        if (box.hasMarker()) {
+            makeRoomForMarker(box, topEdge);
+            box.placeMarker(box.x() + leftEdge);
+        }
         placeBottom(box, parent, topEdge, heights, bottomEdge);
         flow.addMargin(style.margin().bottom().toPx(availableWidth));
+    }
+
+    /** The marker is as high as a line of the list item, even if the first line in the item is lower or missing. */
+    private void makeRoomForMarker(BlockBox box, double topEdge) {
+        Line first = box.firstLine();
+        if (first != null) {
+            double missing = Baselines.heightAbove(box.style()) - (first.baseline() - box.y() - topEdge);
+            if (missing > 0) {
+                box.moveContentsBy(missing);
+                flow.moveTo(flow.y() + missing);
+            }
+            return;
+        }
+        if (!box.hasTop()) {
+            flow.placeWaitingBlocks();
+            flow.moveTo(box.y());
+        }
+        flow.moveTo(Math.max(flow.y(), box.y() + topEdge + box.style().lineHeightInPx()));
     }
 
     /** Finds the height of the box after its content, and decides which margins collapse through its bottom edge. */

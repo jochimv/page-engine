@@ -27,7 +27,8 @@ public final class Paragraph implements Content {
         lines = List.copyOf(newLines);
     }
 
-    void moveBy(double dx, double dy) {
+    @Override
+    public void moveBy(double dx, double dy) {
         lines = lines.stream().map(line -> line.movedBy(dx, dy)).toList();
     }
 

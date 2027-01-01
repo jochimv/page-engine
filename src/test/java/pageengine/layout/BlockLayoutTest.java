@@ -181,6 +181,11 @@ class BlockLayoutTest {
 
     @Test
     void givesEmptyListItemsALine() {
+        assertBoxes("a 0,0 400x24, b 0,0 400x0, c 0,24 400x24",
+                "<body style='font-size:20.48px'><li id=a><div id=b></div></li><li id=c><hr style='margin:0'></li>");
+        // The marker needs 19 pixels above the baseline, and the lower line has only 17.
+        assertBoxes("a 0,0 400x22, b 0,2 400x20",
+                "<body style='font-size:20.48px'><li id=a><div id=b style='line-height:20px'>a</div></li>");
         assertBoxes("a 0,0 400x24, b 0,24 400x0", "<li id=a style='font-size:20.48px'></li>"
                 + "<li id=b style='list-style-type:none'></li>");
     }

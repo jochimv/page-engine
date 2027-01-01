@@ -36,7 +36,16 @@ public final class BlockBox implements Content {
         }
     }
 
-    private Line firstLine() {
+    boolean hasMarker() {
+        return marker != null;
+    }
+
+    void moveContentsBy(double dy) {
+        contents.forEach(content -> content.moveBy(0, dy));
+    }
+
+    /** The first line in the box, or null. */
+    Line firstLine() {
         for (Content content : contents) {
             Line line = switch (content) {
                 case BlockBox child -> child.firstLine();
@@ -90,18 +99,14 @@ public final class BlockBox implements Content {
         return preferredWidth;
     }
 
-    void moveBy(double dx, double dy) {
+    @Override
+    public void moveBy(double dx, double dy) {
         x += dx;
         y += dy;
         if (placedMarker != null) {
             placedMarker = placedMarker.movedBy(dx, dy);
         }
-        for (Content content : contents) {
-            switch (content) {
-                case BlockBox child -> child.moveBy(dx, dy);
-                case Paragraph paragraph -> paragraph.moveBy(dx, dy);
-            }
-        }
+        contents.forEach(content -> content.moveBy(dx, dy));
     }
 
     /** What stands in front of a list item, or null. */
