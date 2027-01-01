@@ -1,42 +1,128 @@
 package pageengine.paint;
 
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
+import java.util.List;
+import pageengine.layout.BlockBox;
+import pageengine.layout.Fragment;
 import pageengine.style.Border;
+import pageengine.style.Effects;
 import pageengine.style.Sides;
+import pageengine.style.Style;
 
 /** Draws backgrounds and borders. Their edges always lie between two pixels. */
 final class BoxPainter {
 
-    private enum Side {
+    enum Side {
         TOP, RIGHT, BOTTOM, LEFT
     }
 
     private final Graphics2D graphics;
-    private final Rectangle2D picture;
+    private final Rectangle picture;
+    private final BackgroundPainter backgrounds;
+    private final ShadowPainter shadows;
 
-    BoxPainter(Graphics2D graphics, int width, int height) {
+    /** @param picture the part of the page that can be seen */
+    BoxPainter(Graphics2D graphics, Rectangle picture) {
         this.graphics = graphics;
-        picture = new Rectangle2D.Double(0, 0, width, height);
+        this.picture = picture;
+        backgrounds = new BackgroundPainter(graphics, picture);
+        shadows = new ShadowPainter(graphics, picture);
     }
 
-    void paint(double x, double y, double width, double height, Integer background, Sides<Border> border) {
+    void paint(BlockBox box, boolean withBackground) {
+        paint(outer(box), box.style(), box.style().border(), withBackground);
+    }
+
+    void paint(Fragment.Inline inline) {
+        Rectangle2D box = toPixels(inline.x(), inline.y(), inline.width(), inline.height());
+        paint(RoundedBox.of(box, inline.visibleCorners()), inline.style(), inline.visibleBorder(), true);
+    }
+
+    /** Fills the whole picture with the background of a box. A picture in it starts at the root element. */
+    void paintCanvas(Style style, BlockBox root) {
+        paintBackground(style, outer(root).inside(root.style().border(), 1).shape().getBounds(),
+                RoundedBox.of(picture, Effects.Corners.SQUARE));
+    }
+
+    private static RoundedBox outer(BlockBox box) {
+        return RoundedBox.of(toPixels(box.x(), box.y(), box.width(), box.height()), box.style().effects().corners());
+    }
+
+    /** The box without its border. */
+    RoundedBox inside(BlockBox box) {
+        return outer(box).inside(box.style().border(), 1);
+    }
+
+    /** The box without border and padding. */
+    RoundedBox content(BlockBox box) {
+        Sides<Double> edges = box.edges();
+        RoundedBox outer = outer(box);
+        Rectangle2D content = toPixels(box.x() + edges.left(), box.y() + edges.top(),
+                box.width() - edges.left() - edges.right(), box.height() - edges.top() - edges.bottom());
+        return outer.inside(new Sides<>(content.getMinY() - outer.y(), outer.x() + outer.width() - content.getMaxX(),
+                outer.y() + outer.height() - content.getMaxY(), content.getMinX() - outer.x()));
+    }
+
+    private static Rectangle2D toPixels(double x, double y, double width, double height) {
         double left = Math.round(x);
         double top = Math.round(y);
-        Rectangle2D box = new Rectangle2D.Double(left, top, Math.round(x + width) - left, Math.round(y + height) - top);
-        if (!box.intersects(picture)) {
+        return new Rectangle2D.Double(left, top, Math.round(x + width) - left, Math.round(y + height) - top);
+    }
+
+    /** Fills a box with the current color. Only round corners need smooth edges. */
+    void fill(RoundedBox box) {
+        if (box.isRound()) {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics.fill(box.shape());
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        } else {
+            graphics.fill(box.shape().getBounds2D().createIntersection(picture));
+        }
+    }
+
+    private void paint(RoundedBox box, Style style, Sides<Border> border, boolean withBackground) {
+        List<Effects.Shadow> shadowList = style.effects().shadows().reversed();
+        for (Effects.Shadow shadow : shadowList) {
+            if (!shadow.inside()) {
+                shadows.paintOutside(shadow, box);
+            }
+        }
+        if (!box.shape().intersects(picture)) {
             return;
         }
-        if (background != null) {
-            graphics.setColor(Colors.of(background));
-            graphics.fill(box.createIntersection(picture));
+        if (withBackground) {
+            paintBackground(style, box.inside(border, 1).shape().getBounds(), box);
         }
-        paintSide(Side.TOP, border.top(), box, border);
-        paintSide(Side.RIGHT, border.right(), box, border);
-        paintSide(Side.BOTTOM, border.bottom(), box, border);
-        paintSide(Side.LEFT, border.left(), box, border);
+        for (Effects.Shadow shadow : shadowList) {
+            if (shadow.inside()) {
+                shadows.paintInside(shadow, box.inside(border, 1));
+            }
+        }
+        if (box.isRound()) {
+            new RoundBorderPainter(graphics, box, border).paint();
+            return;
+        }
+        Rectangle2D outer = box.shape().getBounds2D();
+        paintSide(Side.TOP, border.top(), outer, border);
+        paintSide(Side.RIGHT, border.right(), outer, border);
+        paintSide(Side.BOTTOM, border.bottom(), outer, border);
+        paintSide(Side.LEFT, border.left(), outer, border);
+    }
+
+    /** @param area what the size and position of a picture refer to */
+    private void paintBackground(Style style, Rectangle area, RoundedBox box) {
+        if (style.backgroundColor() != null) {
+            graphics.setColor(Colors.of(style.backgroundColor()));
+            fill(box);
+        }
+        if (style.backgroundImage() != null) {
+            backgrounds.paint(style.backgroundImage(), area, box);
+        }
     }
 
     private void paintSide(Side side, Border line, Rectangle2D box, Sides<Border> border) {
@@ -59,7 +145,7 @@ final class BoxPainter {
      * The part of one side between two distances from the outer edge, where 0 is the outer and 1 the inner edge of the
      * border. Where two sides meet, the corner is divided along its diagonal.
      */
-    private static Shape strip(Side side, Rectangle2D box, Sides<Border> border, double from, double to) {
+    static Shape strip(Side side, Rectangle2D box, Sides<Border> border, double from, double to) {
         Rectangle2D outer = inset(box, border, from);
         Rectangle2D inner = inset(box, border, to);
         return switch (side) {

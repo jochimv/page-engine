@@ -1,12 +1,17 @@
 package pageengine.paint;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.TexturePaint;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import pageengine.layout.BlockBox;
 import pageengine.layout.Content;
@@ -14,7 +19,7 @@ import pageengine.layout.Fragment;
 import pageengine.layout.Line;
 import pageengine.layout.Paragraph;
 import pageengine.style.ListStyle;
-import pageengine.style.Sides;
+import pageengine.style.Style;
 
 /** Draws the boxes of a page into a picture that is as high as the page. */
 public final class Painter {
@@ -22,54 +27,55 @@ public final class Painter {
     /** Higher pages are cut off. */
     public static final int MAX_HEIGHT = 16_384;
 
-    private final BlockBox root;
+    /** Translucent boxes inside of each other each need a picture of their own. Deeper ones are drawn without one. */
+    private static final int MAX_DEPTH = 20;
+
+    /** A box that is drawn as a whole after everything else around it, and what can be seen of it. */
+    private record Layer(BlockBox box, Shape clip) {
+    }
+
     private final Rectangle picture;
     private final Graphics2D graphics;
     private final BoxPainter boxes;
     private final TextPainter texts;
     /** The box whose background fills the whole picture, or null. */
     private final BlockBox canvasBox;
+    private final int depth;
+    private List<Layer> layers = new ArrayList<>();
 
-    private Painter(BlockBox root, BufferedImage image) {
-        this.root = root;
-        picture = new Rectangle(image.getWidth(), image.getHeight());
+    /** @param picture the part of the page that the image shows */
+    private Painter(BufferedImage image, Rectangle picture, BlockBox canvasBox, int depth) {
+        this.picture = picture;
+        this.canvasBox = canvasBox;
+        this.depth = depth;
         graphics = image.createGraphics();
+        graphics.translate(-picture.x, -picture.y);
+        graphics.clip(picture);
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        boxes = new BoxPainter(graphics, image.getWidth(), image.getHeight());
-        texts = new TextPainter(graphics, image.getWidth(), image.getHeight());
-        canvasBox = findCanvasBox(root);
+        boxes = new BoxPainter(graphics, picture);
+        texts = new TextPainter(graphics, picture.x + picture.width, picture.y + picture.height);
     }
 
     /** @param root the box of the root element, or null for a page that is not displayed */
     public static BufferedImage paint(BlockBox root, int width) {
-        int height = (int) Math.ceil(Math.clamp(root == null ? 0 : bottom(root), 1, MAX_HEIGHT));
+        int height = (int) Math.ceil(Math.clamp(root == null ? 0 : Extent.bottomOf(root), 1, MAX_HEIGHT));
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Painter painter = new Painter(root, image);
-        painter.paint(width, height);
+        Painter painter = new Painter(image, new Rectangle(width, height), findCanvasBox(root), 0);
+        painter.graphics.setColor(Color.WHITE);
+        painter.graphics.fill(painter.picture);
+        if (painter.canvasBox != null) {
+            painter.boxes.paintCanvas(painter.canvasBox.style(), root);
+        }
+        if (root != null) {
+            painter.paintLayer(root);
+        }
         painter.graphics.dispose();
         return image;
     }
 
-    /** The lowest point of the box and everything in it. */
-    private static double bottom(BlockBox box) {
-        double bottom = box.y() + box.height();
-        for (Content content : box.contents()) {
-            bottom = Math.max(bottom, switch (content) {
-                case BlockBox child -> bottom(child);
-                case Paragraph paragraph -> paragraph.lines().stream().mapToDouble(Painter::bottom).max().orElse(0);
-            });
-        }
-        return bottom;
-    }
-
-    private static double bottom(Line line) {
-        return line.fragments().stream().mapToDouble(fragment -> fragment instanceof Fragment.Box(BlockBox box)
-                ? bottom(box) : 0).reduce(line.y() + line.height(), Math::max);
-    }
-
     /** The background of the root, or else that of the body, belongs to the whole picture and not to the box. */
     private static BlockBox findCanvasBox(BlockBox root) {
-        if (root == null || root.style().backgroundColor() != null) {
+        if (root == null || hasBackground(root)) {
             return root;
         }
         for (Content content : root.contents()) {
@@ -80,51 +86,95 @@ public final class Painter {
         return null;
     }
 
-    private void paint(int width, int height) {
-        Integer background = canvasBox == null ? null : canvasBox.style().backgroundColor();
-        graphics.setColor(Color.WHITE);
-        graphics.fillRect(0, 0, width, height);
-        if (background != null) {
-            graphics.setColor(Colors.of(background));
-            graphics.fillRect(0, 0, width, height);
+    private static boolean hasBackground(BlockBox box) {
+        return box.style().backgroundColor() != null || box.style().backgroundImage() != null;
+    }
+
+    private static boolean isLayer(BlockBox box) {
+        return box.style().effects().opacity() < 1;
+    }
+
+    /** Draws the box with its content, and at last the layers inside of it. */
+    private void paintLayer(BlockBox box) {
+        List<Layer> outerLayers = layers;
+        layers = new ArrayList<>();
+        paintWithContent(box);
+        for (Layer layer : layers) {
+            Shape clip = graphics.getClip();
+            graphics.setClip(layer.clip());
+            paintWithOpacity(layer.box());
+            graphics.setClip(clip);
         }
-        if (root != null) {
-            paintWithContent(root);
+        layers = outerLayers;
+    }
+
+    /** Draws a translucent box into a picture of its own first, so that its parts do not show through each other. */
+    private void paintWithOpacity(BlockBox box) {
+        double opacity = box.style().effects().opacity();
+        if (opacity == 1 || depth == MAX_DEPTH) {
+            paintLayer(box);
+            return;
         }
+        Rectangle area = Extent.of(box, picture).intersection(graphics.getClipBounds());
+        if (opacity == 0 || area.isEmpty()) {
+            return;
+        }
+        BufferedImage image = new BufferedImage(area.width, area.height, BufferedImage.TYPE_INT_ARGB);
+        Painter painter = new Painter(image, area, canvasBox, depth + 1);
+        painter.graphics.clip(graphics.getClip());
+        painter.paintLayer(box);
+        painter.graphics.dispose();
+        graphics.setComposite(AlphaComposite.SrcOver.derive((float) opacity));
+        graphics.drawImage(image, area.x, area.y, null);
+        graphics.setComposite(AlphaComposite.SrcOver);
     }
 
     /** All text comes after all blocks, so that a block never covers the text of another one. */
     private void paintWithContent(BlockBox box) {
-        forEachBlock(box, this::paintBlock);
-        forEachBlock(box, this::paintLines);
+        forEachBlock(box, this::paintBlock, child -> layers.add(new Layer(child, graphics.getClip())));
+        forEachBlock(box, this::paintLines, child -> {
+        });
     }
 
-    private static void forEachBlock(BlockBox box, Consumer<BlockBox> action) {
+    /** @param layerAction what to do with the layers among the blocks inside, whose content is left out */
+    private void forEachBlock(BlockBox box, Consumer<BlockBox> action, Consumer<BlockBox> layerAction) {
+        if (!box.hidesOverflow()) {
+            action.accept(box);
+            forEachChild(box, action, layerAction);
+            return;
+        }
+        Shape clip = graphics.getClip();
         action.accept(box);
+        graphics.clip(boxes.inside(box).shape());
+        forEachChild(box, action, layerAction);
+        graphics.setClip(clip);
+    }
+
+    private void forEachChild(BlockBox box, Consumer<BlockBox> action, Consumer<BlockBox> layerAction) {
         for (Content content : box.contents()) {
             if (content instanceof BlockBox child) {
-                forEachBlock(child, action);
+                if (isLayer(child)) {
+                    layerAction.accept(child);
+                } else {
+                    forEachBlock(child, action, layerAction);
+                }
             }
         }
     }
 
     private void paintBlock(BlockBox box) {
-        Integer background = box == canvasBox ? null : box.style().backgroundColor();
-        boxes.paint(box.x(), box.y(), box.width(), box.height(), background, box.style().border());
+        boxes.paint(box, box != canvasBox);
     }
 
     private void paintPicture(BlockBox box) {
-        Sides<Double> edges = box.edges();
-        int left = (int) Math.round(box.x() + edges.left());
-        int top = (int) Math.round(box.y() + edges.top());
-        int right = (int) Math.round(box.x() + box.width() - edges.right());
-        int bottom = (int) Math.round(box.y() + box.height() - edges.bottom());
-        Rectangle area = new Rectangle(left, top, right - left, bottom - top);
-        Rectangle visible = area.intersection(picture);
+        RoundedBox content = boxes.content(box);
+        Rectangle visible = content.shape().getBounds().intersection(picture);
         if (!visible.isEmpty()) {
-            Rectangle part = new Rectangle(visible.x - left, visible.y - top, visible.width, visible.height);
-            graphics.drawImage(PictureScaler.scale(box.picture().pixels(), area.width, area.height, part),
-                    visible.x, visible.y, null);
+            Rectangle part = new Rectangle(visible.x - (int) content.x(), visible.y - (int) content.y(), visible.width,
+                    visible.height);
+            graphics.setPaint(new TexturePaint(PictureScaler.scale(box.picture().pixels(), (int) content.width(),
+                    (int) content.height(), part), visible));
+            boxes.fill(content);
         }
     }
 
@@ -135,6 +185,10 @@ public final class Painter {
         if (box.picture() != null) {
             paintPicture(box);
         }
+        Shape clip = graphics.getClip();
+        if (box.hidesOverflow()) {
+            graphics.clip(boxes.inside(box).shape());
+        }
         for (Content content : box.contents()) {
             if (content instanceof Paragraph paragraph) {
                 for (Line line : paragraph.lines()) {
@@ -142,6 +196,7 @@ public final class Painter {
                 }
             }
         }
+        graphics.setClip(clip);
     }
 
     private void paintSymbol(Fragment.Symbol symbol) {
@@ -164,11 +219,28 @@ public final class Painter {
 
     private void paintFragment(Fragment fragment) {
         switch (fragment) {
-            case Fragment.Text text -> texts.paint(text);
-            case Fragment.Box(BlockBox box) -> paintWithContent(box);
+            case Fragment.Text text -> {
+                setInlineOpacity(text.style());
+                texts.paint(text);
+            }
+            case Fragment.Box(BlockBox box) -> {
+                if (isLayer(box)) {
+                    layers.add(new Layer(box, graphics.getClip()));
+                } else {
+                    paintWithContent(box);
+                }
+            }
             case Fragment.Symbol symbol -> paintSymbol(symbol);
-            case Fragment.Inline inline -> boxes.paint(inline.x(), inline.y(), inline.width(), inline.height(),
-                    inline.style().backgroundColor(), inline.visibleBorder());
+            case Fragment.Inline inline -> {
+                setInlineOpacity(inline.style());
+                boxes.paint(inline);
+            }
         }
+        graphics.setComposite(AlphaComposite.SrcOver);
+    }
+
+    /** The parts of a translucent inline element are drawn one by one. */
+    private void setInlineOpacity(Style style) {
+        graphics.setComposite(AlphaComposite.SrcOver.derive((float) style.effects().inlineOpacity()));
     }
 }

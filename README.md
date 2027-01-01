@@ -31,7 +31,8 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
   `:last-child`, `:nth-child()`, `:not()` and `:root`. Specificity, `!important`, inheritance, `inherit`, `initial` and
   `unset`. What it does not know is skipped.
 - **Boxes:** `display` (`block`, `inline`, `inline-block`, `list-item`, `none`), `width`, `height`, their `min-` and `max-` forms, `box-sizing`, `margin`,
-  `padding`, `border`, `background-color`.
+  `padding`, `border`, `border-radius`, `box-shadow`, `opacity`, `overflow: hidden`.
+- **Backgrounds:** a color and one image, with `background-position`, `background-repeat` and `background-size`.
 - **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, `text-indent`, `text-transform`,
   `text-decoration` (line, style and color), `letter-spacing`, `white-space`, `overflow-wrap`, `word-break`.
 - **Lines and lists:** `vertical-align`, `list-style-type` (signs, numbers, letters and Roman numbers), `list-style-position`.

@@ -1,0 +1,13 @@
+body { background: #eef0e6 url(../images/leaf.png) no-repeat right 20px top 10px }
+.sample { display: inline-block; width: 200px; height: 90px; margin: 6px; padding: 4px; border: 2px solid #47684c; background-color: white }
+.tiles { background-image: url("../images/tile.gif") }
+.row { background: url(../images/tile.gif) repeat-x bottom }
+.column { background: url(../images/tile.gif) repeat-y 100% 0 }
+.center { background: url(../images/leaf.png) center no-repeat }
+.corner { background: url(../images/leaf.png) no-repeat right 5px bottom 5px / 32px #ffe }
+.cover { background: url(../images/hills.jpg) center / cover; color: white }
+.contain { background: url(../images/hills.jpg) center / contain no-repeat }
+.stretched { background: url(../images/hills.jpg) 0 0 / 100% 100%; color: white; border-style: dashed }
+.small { background: url(../images/leaf.png) 0 0 / 12.5% }
+.high { background: url(../images/leaf.png) 3px 3px / auto 30px repeat-x }
+.leaf { background: url(../images/tile.gif) 0 0 / 10px; color: #a33d2a; padding: 6px }

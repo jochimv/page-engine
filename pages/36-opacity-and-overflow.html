@@ -1,0 +1,23 @@
+<title>Opacity and overflow</title>
+<style>
+  body { margin: 20px }
+  .stripes { background: url(images/tile.gif); padding: 10px }
+  .panel { background: #2a7a4b; color: white; padding: 10px; margin: 10px 0 }
+  .half { opacity: 0.5 }
+  .window { overflow: hidden; width: 260px; height: 80px; border: 3px solid #333; margin: 10px 0 }
+  .round { border-radius: 25px }
+  .line { overflow: hidden; background: #ddd }
+  .line p { background: #eed }
+  .inline { display: inline-block; overflow: hidden; background: #cde; padding: 5px }
+</style>
+<div class="stripes">
+  <div class="panel half">Everything in here is translucent. <b>Parts do not show through each other</b>:
+    <div class="panel" style="background: #a33d2a">an inner panel.</div></div>
+  <div class="panel" style="opacity: 50%"><img src="images/leaf.png" alt="" style="opacity: 0.4"> A translucent leaf</div>
+  <div class="panel" style="opacity: 0">Nothing to see here</div>
+</div>
+<div class="window"><img src="images/hills.jpg" alt=""></div>
+<div class="window round"><div style="margin: -20px; width: 400px; background: #fc3">A box that is much wider than the window around it,
+so that only its middle can be seen. The rest of the text and the color end at the edge.</div></div>
+<div class="line"><p>The margins of this paragraph stay inside of the gray box.</p></div>
+<p>Text <span class="inline">a box that hides</span> text <span style="opacity: .4">and some pale words</span> at the end.</p>
