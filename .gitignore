@@ -1,0 +1,9 @@
+target/
+report/
+
+# Local only, never commit
+SPEC.md
+PROMPT.md
+PROGRESS.md
+DECISIONS.md
+.claude/
