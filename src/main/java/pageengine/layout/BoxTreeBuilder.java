@@ -5,6 +5,7 @@ import java.util.List;
 import pageengine.css.PseudoElement;
 import pageengine.html.Element;
 import pageengine.html.Node;
+import pageengine.html.PageFiles;
 import pageengine.html.Text;
 import pageengine.style.ListStyle;
 import pageengine.style.Style;
@@ -29,8 +30,8 @@ final class BoxTreeBuilder {
     }
 
     /** Returns null if the page is not displayed at all. */
-    static BlockBox build(Element html, Viewport viewport) {
-        StyleResolver styles = new StyleResolver(html, viewport);
+    static BlockBox build(Element html, PageFiles files, Viewport viewport) {
+        StyleResolver styles = new StyleResolver(html, files, viewport);
         Style style = styles.resolve(html, null);
         if (style.display() == Style.Display.NONE) {
             return null;

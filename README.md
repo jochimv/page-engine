@@ -26,9 +26,10 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
 
 - **HTML:** elements, attributes, text, comments, character references, and pages with missing or wrong end tags. Files are
   read as UTF-8.
-- **CSS:** `<style>` elements and `style` attributes. Selectors by element, class, id, attribute, descendant, child and sibling, and
-  `:first-child`, `:last-child`, `:nth-child()`, `:not()` and `:root`. Specificity,
-  `!important`, inheritance, `inherit` and `initial`. What it does not know is skipped.
+- **CSS:** `<style>` elements, `style` attributes, style sheets in files with `<link>` and `@import`, and `@media` by the
+  width of the window. Selectors by element, class, id, attribute, descendant, child and sibling, and `:first-child`,
+  `:last-child`, `:nth-child()`, `:not()` and `:root`. Specificity, `!important`, inheritance, `inherit`, `initial` and
+  `unset`. What it does not know is skipped.
 - **Boxes:** `display` (`block`, `inline`, `inline-block`, `list-item`, `none`), `width`, `height`, their `min-` and `max-` forms, `box-sizing`, `margin`,
   `padding`, `border`, `background-color`.
 - **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, `text-indent`, `text-transform`,
@@ -42,6 +43,7 @@ Good to know:
 
 - All text is drawn in Liberation Sans, which is part of this repository. Letters are filled outlines, so a page gives the same
   picture on every computer. Chrome adjusts letters to the pixels, so their edges look slightly different there.
+- A page can only use files from its own folder and the folders inside of it. Nothing is loaded from the internet.
 - Pages are always laid out in standards mode, with or without a doctype.
 - Percentage heights of the root element, and vh, refer to a window that is 600 pixels high.
 - Border styles other than `solid`, `dashed`, `dotted` and `double` are drawn as solid lines.

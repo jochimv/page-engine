@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import pageengine.font.FontFace;
 import pageengine.html.Element;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.html.Node;
 
 class StyleResolverTest {
@@ -188,7 +189,7 @@ class StyleResolverTest {
     /** The style of the element with the id "x". */
     private static Style style(String css, String page) {
         Element html = HtmlParser.parse("<style>" + css + "</style>" + page);
-        return find(new StyleResolver(html, new Viewport(400, 600)), html, null);
+        return find(new StyleResolver(html, PageFiles.NONE, new Viewport(400, 600)), html, null);
     }
 
     private static Style find(StyleResolver resolver, Element element, Style parent) {

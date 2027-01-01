@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.style.ListStyle;
 
 class MarkerTest {
@@ -65,7 +66,7 @@ class MarkerTest {
 
     private static List<BlockBox> items(String page) {
         List<BlockBox> items = new ArrayList<>();
-        collectItems(BlockLayout.layOut(HtmlParser.parse("<body style='margin:0'>" + page), 400), items);
+        collectItems(BlockLayout.layOut(HtmlParser.parse("<body style='margin:0'>" + page), PageFiles.NONE, 400), items);
         return items;
     }
 

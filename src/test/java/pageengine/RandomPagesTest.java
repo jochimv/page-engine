@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
 import pageengine.paint.Painter;
@@ -115,7 +116,7 @@ class RandomPagesTest {
     private static void render(String source) {
         try {
             assertTimeoutPreemptively(LIMIT, () -> {
-                BlockBox root = BlockLayout.layOut(HtmlParser.parse(source), WIDTH);
+                BlockBox root = BlockLayout.layOut(HtmlParser.parse(source), PageFiles.NONE, WIDTH);
                 if (root != null) {
                     checkNumbers(root);
                 }

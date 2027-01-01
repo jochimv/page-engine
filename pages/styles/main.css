@@ -1,0 +1,7 @@
+@import "parts/colors.css";
+@import url(parts/wide.css) (min-width: 700px);
+
+body { margin: 24px; color: var(--ink); background-color: var(--paper) }
+h1 { border-bottom: 3px solid var(--accent); padding-bottom: 8px }
+p { padding: 4px 12px }
+.columns span { display: inline-block; width: 90px; padding: 6px; background-color: white }

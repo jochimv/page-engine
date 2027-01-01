@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 
 /**
  * At a font size of 20.48 pixels every unit of the font is a hundredth of a pixel: an "a" is 11.39 pixels wide, a space and a
@@ -303,7 +304,7 @@ class ParagraphLayoutTest {
 
     private static BlockBox layOut(int width, String css, String content) {
         BlockBox html = BlockLayout.layOut(HtmlParser.parse("<style>body { margin: 0; font-size: 20.48px } b { font-weight: "
-                + "normal } div {" + css + "}</style><div>" + content + "</div>"), width);
+                + "normal } div {" + css + "}</style><div>" + content + "</div>"), PageFiles.NONE, width);
         BlockBox body = (BlockBox) html.contents().get(0);
         return (BlockBox) body.contents().get(0);
     }

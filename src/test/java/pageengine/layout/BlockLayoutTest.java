@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.StringJoiner;
 import org.junit.jupiter.api.Test;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 
 /** The boxes are written as "x,y widthxheight" for every element with an id, in a window that is 400 pixels wide. */
 class BlockLayoutTest {
@@ -136,7 +137,7 @@ class BlockLayoutTest {
     @Test
     void leavesOutWhatIsNotDisplayed() {
         assertBoxes("b 0,0 400x0", "<div id=a style='display:none'><div id=c></div></div><div id=b></div>");
-        assertNull(BlockLayout.layOut(HtmlParser.parse("<html style='display:none'>a"), 400));
+        assertNull(BlockLayout.layOut(HtmlParser.parse("<html style='display:none'>a"), PageFiles.NONE, 400));
     }
 
     @Test
@@ -192,7 +193,7 @@ class BlockLayoutTest {
 
     private static void assertBoxes(String expected, String page) {
         StringJoiner boxes = new StringJoiner(", ");
-        write(BlockLayout.layOut(HtmlParser.parse("<style>body { margin: 0 }</style>" + page), 400), boxes);
+        write(BlockLayout.layOut(HtmlParser.parse("<style>body { margin: 0 }</style>" + page), PageFiles.NONE, 400), boxes);
         assertEquals(expected, boxes.toString(), page);
     }
 

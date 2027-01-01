@@ -107,10 +107,13 @@ final class Chrome implements AutoCloseable {
         throw new IOException("Chrome did not answer within " + START_SECONDS + " seconds");
     }
 
-    /** @param pictureHeight how much of the page the picture shows */
-    Capture capture(String pageSource, int width, int pictureHeight) throws IOException, InterruptedException {
+    /**
+     * @param file where the page comes from, so that Chrome finds the files next to it
+     * @param pictureHeight how much of the page the picture shows
+     */
+    Capture capture(String pageSource, Path file, int width, int pictureHeight) throws IOException, InterruptedException {
         Path page = folder.resolve("page.html");
-        Files.writeString(page, FontStyle.addTo(pageSource), StandardCharsets.UTF_8);
+        Files.writeString(page, FontStyle.addTo(pageSource, file), StandardCharsets.UTF_8);
         connection.send("Page.enable", "");
         connection.send("Emulation.setScriptExecutionDisabled", "\"value\":true");
         connection.send("Emulation.setDeviceMetricsOverride",

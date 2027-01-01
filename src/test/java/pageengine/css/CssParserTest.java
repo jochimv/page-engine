@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import pageengine.html.PageFiles;
 
 /** Every style sheet here sets widths; the tests look at which of them are left. */
 class CssParserTest {
@@ -12,7 +13,7 @@ class CssParserTest {
     @Test
     void readsRules() {
         assertWidths("p { width: 1px; height: 2px } div, b {width:2px}", 1, 2);
-        assertEquals(2, CssParser.parseStyleSheet("div, b {}").get(0).selectors().size());
+        assertEquals(2, new CssParser(PageFiles.NONE, 800).parseStyleSheet("div, b {}").get(0).selectors().size());
     }
 
     @Test
@@ -40,7 +41,7 @@ class CssParserTest {
     void closesWhatIsOpenAtTheEnd() {
         assertWidths("p { width: 1px", 1);
         assertWidths("p { color: rgb(1,2,3");
-        assertEquals(1, CssParser.parseStyleSheet("p { color: rgb(1,2,3").get(0).declarations().size());
+        assertEquals(1, new CssParser(PageFiles.NONE, 800).parseStyleSheet("p { color: rgb(1,2,3").get(0).declarations().size());
         assertWidths("p { width: 1px } b", 1);
     }
 
@@ -57,7 +58,7 @@ class CssParserTest {
 
     private static void assertWidths(String source, Integer... expected) {
         List<Integer> widths = new ArrayList<>();
-        for (Rule rule : CssParser.parseStyleSheet(source)) {
+        for (Rule rule : new CssParser(PageFiles.NONE, 800).parseStyleSheet(source)) {
             for (Declaration declaration : rule.declarations()) {
                 if (declaration instanceof Declaration.Known(Property property, Value value, boolean important)
                         && property == Property.WIDTH) {

@@ -1,6 +1,7 @@
 package pageengine.layout;
 
 import pageengine.html.Element;
+import pageengine.html.PageFiles;
 import pageengine.style.Sides;
 import pageengine.style.Size;
 import pageengine.style.Style;
@@ -18,8 +19,8 @@ public final class BlockLayout {
     }
 
     /** Returns the box of the root element, or null if the page is not displayed at all. */
-    public static BlockBox layOut(Element html, double viewportWidth) {
-        BlockBox root = BoxTreeBuilder.build(html, new Viewport(viewportWidth, VIEWPORT_HEIGHT));
+    public static BlockBox layOut(Element html, PageFiles files, double viewportWidth) {
+        BlockBox root = BoxTreeBuilder.build(html, files, new Viewport(viewportWidth, VIEWPORT_HEIGHT));
         if (root != null) {
             new BlockLayout().layOutBlock(root, null, 0, viewportWidth, VIEWPORT_HEIGHT);
         }

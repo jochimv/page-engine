@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import java.awt.image.BufferedImage;
 import org.junit.jupiter.api.Test;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.layout.BlockLayout;
 
 class PainterTest {
@@ -205,7 +206,7 @@ class PainterTest {
 
     private static BufferedImage paint(String page, int width) {
         String css = "<style>body { margin: 0 }</style>";
-        return Painter.paint(BlockLayout.layOut(HtmlParser.parse(css + page), width), width);
+        return Painter.paint(BlockLayout.layOut(HtmlParser.parse(css + page), PageFiles.NONE, width), width);
     }
 
     private static void assertColor(BufferedImage image, int x, int y, int color) {

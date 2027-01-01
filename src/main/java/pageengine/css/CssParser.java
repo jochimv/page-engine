@@ -3,42 +3,123 @@ package pageengine.css;
 import java.util.ArrayList;
 import java.util.List;
 import pageengine.css.CssToken.Type;
+import pageengine.html.PageFiles;
 
-/** Reads style sheets and {@code style} attributes. What it does not know or understand is skipped. */
+/**
+ * Reads the style sheets of one page, with the style sheets that they import, and {@code style} attributes. What it does not
+ * know or understand is skipped.
+ */
 public final class CssParser {
 
-    private CssParser() {
+    /** Limits for style sheets that import each other, or the same one again and again. */
+    private static final int MAX_IMPORTS = 500;
+    private static final int MAX_DEPTH = 30;
+
+    private final PageFiles files;
+    private final double windowWidth;
+    private int imports;
+
+    public CssParser(PageFiles files, double windowWidth) {
+        this.files = files;
+        this.windowWidth = windowWidth;
     }
 
-    public static List<Rule> parseStyleSheet(String source) {
-        List<CssToken> tokens = CssTokenizer.tokenize(source);
+    public List<Rule> parseStyleSheet(String source) {
+        return parseRules(CssTokenizer.tokenize(source), "", 0);
+    }
+
+    /** Reads a style sheet in a file. A missing file counts as an empty one. */
+    public List<Rule> parseStyleFile(String address) {
+        return parseStyleFile(address, 0);
+    }
+
+    private List<Rule> parseStyleFile(String address, int depth) {
+        String source = files.readText(address);
+        String folder = address.substring(0, address.lastIndexOf('/') + 1);
+        return source == null ? List.of() : parseRules(CssTokenizer.tokenize(source), folder, depth);
+    }
+
+    /** Whether styles with this {@code media} attribute are for the window. */
+    public boolean isForWindow(String media) {
+        return MediaQuery.matches(CssTokenizer.tokenize(media), windowWidth);
+    }
+
+    /** @param folder where the style sheet is, compared to the page: empty, or a path with a slash at its end */
+    private List<Rule> parseRules(List<CssToken> tokens, String folder, int depth) {
         List<Rule> rules = new ArrayList<>();
+        boolean importsAllowed = true;
         int position = 0;
         while (position < tokens.size()) {
             CssToken token = tokens.get(position);
             if (token.is(Type.SPACE) || token.isSign("<!--") || token.isSign("-->")) {
                 position++;
-            } else if (token.is(Type.AT_KEYWORD)) {
-                position = endOfStatement(tokens, position);
+                continue;
+            }
+            int block = position;
+            int end;
+            if (token.is(Type.AT_KEYWORD)) {
+                end = endOfStatement(tokens, position);
             } else {
-                int block = position;
-                while (block < tokens.size() && !tokens.get(block).isSign("{")) {
-                    block = TokenLists.endOfComponent(tokens, block);
-                }
+                block = nextBlock(tokens, position);
                 if (block == tokens.size()) {
                     break;
                 }
-                int end = TokenLists.endOfComponent(tokens, block);
-                List<Selector> selectors = SelectorParser.parse(tokens.subList(position, block));
-                if (!selectors.isEmpty()) {
-                    boolean closed = tokens.get(end - 1).isSign("}");
-                    rules.add(new Rule(selectors,
-                            parseDeclarations(tokens.subList(block + 1, closed ? end - 1 : end))));
-                }
-                position = end;
+                end = TokenLists.endOfComponent(tokens, block);
             }
+            List<CssToken> statement = tokens.subList(position, end);
+            if (!token.is(Type.AT_KEYWORD)) {
+                addRule(statement, block - position, rules);
+            } else if (token.text().equalsIgnoreCase("media") && depth < MAX_DEPTH) {
+                int start = nextBlock(statement, 1);
+                if (start < statement.size() && MediaQuery.matches(statement.subList(1, start), windowWidth)) {
+                    rules.addAll(parseRules(contentOfBlock(statement, start), folder, depth + 1));
+                }
+            } else if (token.text().equalsIgnoreCase("import") && importsAllowed && depth < MAX_DEPTH) {
+                rules.addAll(readImport(statement, folder, depth));
+            }
+            importsAllowed &= token.is(Type.AT_KEYWORD) && !token.text().equalsIgnoreCase("media");
+            position = end;
         }
         return rules;
+    }
+
+    private static void addRule(List<CssToken> statement, int block, List<Rule> rules) {
+        List<Selector> selectors = SelectorParser.parse(statement.subList(0, block));
+        if (!selectors.isEmpty()) {
+            rules.add(new Rule(selectors, parseDeclarations(contentOfBlock(statement, block))));
+        }
+    }
+
+    /** Reads {@code @import "file.css" (min-width: 600px);} */
+    private List<Rule> readImport(List<CssToken> statement, String folder, int depth) {
+        List<CssToken> parts = new ArrayList<>(statement.subList(1, statement.size()));
+        parts.removeIf(part -> part.is(Type.SPACE) || part.isSign(";"));
+        if (parts.size() >= 3 && parts.get(0).is(Type.FUNCTION) && parts.get(0).text().equalsIgnoreCase("url")) {
+            // The address is a string in brackets.
+            parts.remove(2);
+            parts.remove(0);
+        }
+        boolean hasAddress = !parts.isEmpty() && (parts.get(0).is(Type.STRING) || parts.get(0).is(Type.URL));
+        if (!hasAddress || !MediaQuery.matches(parts.subList(1, parts.size()), windowWidth) || imports == MAX_IMPORTS) {
+            return List.of();
+        }
+        imports++;
+        return parseStyleFile(folder + parts.get(0).text(), depth + 1);
+    }
+
+    /** The position of the next opening brace, or the end. */
+    private static int nextBlock(List<CssToken> tokens, int start) {
+        int position = start;
+        while (position < tokens.size() && !tokens.get(position).isSign("{")) {
+            position = TokenLists.endOfComponent(tokens, position);
+        }
+        return position;
+    }
+
+    /** What is between the braces. The last one can be missing at the end of the style sheet. */
+    private static List<CssToken> contentOfBlock(List<CssToken> statement, int block) {
+        int end = statement.size();
+        return statement.subList(block + 1, end - 1 > block && statement.get(end - 1).isSign("}") ? end - 1 : end);
     }
 
     public static List<Declaration> parseStyleAttribute(String source) {

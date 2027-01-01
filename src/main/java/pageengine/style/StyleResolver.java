@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import pageengine.css.CssParser;
 import pageengine.css.Declaration;
@@ -16,6 +17,7 @@ import pageengine.css.Value;
 import pageengine.css.Variables;
 import pageengine.html.Element;
 import pageengine.html.Node;
+import pageengine.html.PageFiles;
 
 /** Finds out which declarations win for an element: those of the page over the default ones, then by specificity and order. */
 public final class StyleResolver {
@@ -25,25 +27,39 @@ public final class StyleResolver {
     private final RuleSet defaultRules = new RuleSet();
     private final RuleSet pageRules = new RuleSet();
     private final Viewport viewport;
+    private final CssParser cssParser;
     private Style root;
 
-    /** Collects the rules from all {@code style} elements of the page. */
-    public StyleResolver(Element html, Viewport viewport) {
+    /** Collects the rules from all style sheets of the page. */
+    public StyleResolver(Element html, PageFiles files, Viewport viewport) {
         this.viewport = viewport;
+        cssParser = new CssParser(files, viewport.width());
         defaultRules.add(DEFAULT_RULES);
         collectRules(html);
     }
 
     private void collectRules(Element element) {
+        boolean isForWindow = element.attribute("media") == null || cssParser.isForWindow(element.attribute("media"));
         if (element.name().equals("style")) {
-            pageRules.add(CssParser.parseStyleSheet(element.textContent()));
+            if (isForWindow) {
+                pageRules.add(cssParser.parseStyleSheet(element.textContent()));
+            }
             return;
+        }
+        if (element.name().equals("link") && isForWindow && isStyleSheet(element)) {
+            pageRules.add(cssParser.parseStyleFile(element.attribute("href")));
         }
         for (Node child : element.children()) {
             if (child instanceof Element childElement) {
                 collectRules(childElement);
             }
         }
+    }
+
+    private static boolean isStyleSheet(Element link) {
+        String relation = link.attribute("rel");
+        List<String> relations = relation == null ? List.of() : List.of(relation.toLowerCase(Locale.ROOT).split("\\s+"));
+        return relations.contains("stylesheet") && !relations.contains("alternate") && link.attribute("href") != null;
     }
 
     /** @param parent the style of the parent element, or null for the root, which has to come first */
@@ -100,7 +116,7 @@ public final class StyleResolver {
 
     private static List<Rule> loadDefaultRules() {
         try (InputStream file = StyleResolver.class.getResourceAsStream("default.css")) {
-            return CssParser.parseStyleSheet(new String(file.readAllBytes(), StandardCharsets.UTF_8));
+            return new CssParser(PageFiles.NONE, 0).parseStyleSheet(new String(file.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

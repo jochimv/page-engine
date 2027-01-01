@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import pageengine.html.Element;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.layout.BlockLayout;
 
 /** Tests what happens with the answers of Chrome, without starting it. */
@@ -88,6 +89,6 @@ class ComparisonTest {
 
     private static PageResult compare(Box... chromeBoxes) {
         Element html = HtmlParser.parse(PAGE);
-        return Comparison.compareBlocks("page", html, BlockLayout.layOut(html, 100), Arrays.asList(chromeBoxes), 0);
+        return Comparison.compareBlocks("page", html, BlockLayout.layOut(html, PageFiles.NONE, 100), Arrays.asList(chromeBoxes), 0);
     }
 }

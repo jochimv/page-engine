@@ -17,7 +17,11 @@ public final class HtmlFile {
         if (Files.isDirectory(file)) {
             throw new IOException("This is a folder, not a page: " + file);
         }
-        String source = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        return decode(Files.readAllBytes(file));
+    }
+
+    static String decode(byte[] bytes) {
+        String source = new String(bytes, StandardCharsets.UTF_8);
         return source.startsWith(BYTE_ORDER_MARK) ? source.substring(1) : source;
     }
 }

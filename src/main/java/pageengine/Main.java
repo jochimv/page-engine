@@ -14,6 +14,7 @@ import java.util.List;
 import pageengine.compare.Comparison;
 import pageengine.html.HtmlFile;
 import pageengine.html.HtmlParser;
+import pageengine.html.PageFiles;
 import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
 import pageengine.paint.Painter;
@@ -130,6 +131,6 @@ public final class Main {
     }
 
     private static BlockBox layOut(Path page, int width) throws IOException {
-        return BlockLayout.layOut(HtmlParser.parse(HtmlFile.read(page)), width);
+        return BlockLayout.layOut(HtmlParser.parse(HtmlFile.read(page)), PageFiles.nextTo(page), width);
     }
 }

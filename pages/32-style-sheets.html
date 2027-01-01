@@ -1,0 +1,18 @@
+<title>Style sheets in files</title>
+<link rel="stylesheet" href="styles/main.css">
+<link rel="stylesheet" href="styles/print.css" media="print">
+<link rel="stylesheet" href="styles/missing.css">
+<style media="(min-width: 500px)">
+  .wide { border-left: 8px solid #2a7a4b }
+</style>
+<style>
+  @media (max-width: 499px) { .narrow { border-left: 8px solid #a33d2a } }
+  @media screen and (min-width: 30em) and (max-width: 2000px) { h2 { letter-spacing: 1px } }
+  @media print, (min-width: 9000px) { body { background-color: black } }
+</style>
+<h1>The orchard in autumn</h1>
+<p class="note">This note gets its colors from a file that another file imports.</p>
+<h2>Windows of different widths</h2>
+<p class="wide">A green bar stands here if the window has at least 500 pixels.</p>
+<p class="narrow">A red bar stands here if it has fewer.</p>
+<p class="columns"><span>Apples</span> <span>Pears</span> <span>Plums</span></p>

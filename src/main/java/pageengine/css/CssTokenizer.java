@@ -140,13 +140,23 @@ final class CssTokenizer {
         return CssToken.of(Type.FUNCTION, name);
     }
 
-    /** Reads an address without quotes. No property uses it, so only its end matters. */
+    /** Reads an address without quotes. It is empty if there is something in it that needs quotes. */
     private CssToken readUrl() {
+        StringBuilder address = new StringBuilder();
+        boolean valid = true;
         while (position < source.length() && peek(0) != ')') {
-            position += isEscape(0) ? 2 : 1;
+            if (isEscape(0)) {
+                address.appendCodePoint(readEscape());
+            } else if (isSpace(peek(0))) {
+                skipSpace();
+                valid &= peek(0) == ')' || position == source.length();
+            } else {
+                valid &= "\"'(\\".indexOf(peek(0)) < 0;
+                address.append(source.charAt(position++));
+            }
         }
         position = Math.min(position + 1, source.length());
-        return CssToken.of(Type.URL, "");
+        return CssToken.of(Type.URL, valid ? address.toString() : "");
     }
 
     private String readName() {
