@@ -1,0 +1,147 @@
+package pageengine.paint;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
+import java.awt.image.BufferedImage;
+import org.junit.jupiter.api.Test;
+import pageengine.html.HtmlParser;
+import pageengine.layout.BlockLayout;
+
+class PainterTest {
+
+    private static final int WHITE = 0xffffff;
+    private static final int RED = 0xff0000;
+    private static final int BLUE = 0x0000ff;
+
+    @Test
+    void paintsBackgroundsInTheirBoxes() {
+        BufferedImage image = paint("<div style='margin:5px;width:10px;height:8px;background-color:red'></div>");
+        assertEquals(18, image.getHeight());
+        assertBox(image, RED, 5, 5, 15, 13);
+    }
+
+    @Test
+    void paintsChildrenOverTheirParents() {
+        BufferedImage image = paint("<div style='height:20px;background-color:blue'>"
+                + "<div style='width:10px;height:10px;background-color:red'></div></div>");
+        assertColor(image, 9, 9, RED);
+        assertColor(image, 10, 9, BLUE);
+    }
+
+    @Test
+    void fillsThePictureWithTheBackgroundOfTheBody() {
+        BufferedImage image = paint("<body style='background-color:red;width:10px'><div style='height:20px'></div>");
+        assertColor(image, 99, 19, RED);
+        image = paint("<html style='background-color:blue'><body style='background-color:red;width:10px;height:5px'>");
+        assertColor(image, 99, 2, BLUE);
+        assertColor(image, 9, 4, RED);
+    }
+
+    @Test
+    void paintsBordersOutsideOfThePadding() {
+        BufferedImage image = paint("<div style='width:10px;height:10px;border:2px solid red;padding:3px'></div>");
+        assertBox(image, RED, 0, 0, 20, 2);
+        assertBox(image, RED, 0, 2, 2, 20);
+        assertColor(image, 19, 19, RED);
+        assertColor(image, 2, 2, WHITE);
+        assertColor(image, 17, 17, WHITE);
+    }
+
+    @Test
+    void dividesCornersBetweenTwoColors() {
+        BufferedImage image = paint("<div style='width:10px;height:10px;border:10px solid red;border-left-color:blue'></div>");
+        assertColor(image, 8, 2, RED);
+        assertColor(image, 2, 8, BLUE);
+        assertColor(image, 2, 22, BLUE);
+        assertColor(image, 8, 28, RED);
+    }
+
+    @Test
+    void leavesGapsInSomeBorders() {
+        BufferedImage image = paint("<div style='border-top:6px double red'></div>");
+        assertArrayEquals(new int[] {RED, RED, WHITE, WHITE, RED, RED}, column(image, 50, 0, 6));
+        image = paint("<div style='border-left:2px dashed red;height:26px'></div>");
+        assertArrayEquals(new int[] {RED, RED, RED, RED, RED, RED, WHITE, WHITE, WHITE, WHITE, RED}, column(image, 1, 0, 11));
+        image = paint("<div style='border-left:1px dotted red;height:5px'></div>");
+        assertArrayEquals(new int[] {RED, WHITE, RED, WHITE, RED}, column(image, 0, 0, 5));
+    }
+
+    @Test
+    void doesNotPaintTransparentBorders() {
+        BufferedImage image = paint("<div style='height:10px;border:5px solid transparent;background-color:red'></div>");
+        assertBox(image, RED, 0, 0, 100, 20);
+    }
+
+    @Test
+    void paintsTextInItsColorOnTheBaseline() {
+        BufferedImage image = paint("<div style='color:red;font-size:40px'>H</div>");
+        // The stem of the letter is a few pixels wide, and stands on the baseline at 36 pixels.
+        assertColor(image, 5, 20, RED);
+        assertColor(image, 5, 35, RED);
+        assertColor(image, 5, 36, WHITE);
+        assertColor(image, 15, 12, WHITE);
+        assertNotEquals(WHITE, image.getRGB(15, 22) & WHITE);
+    }
+
+    @Test
+    void paintsTextOverLaterBlocks() {
+        BufferedImage image = paint("<div style='color:red;font-size:40px;height:10px'>H</div>"
+                + "<div style='height:40px;background-color:blue'></div>");
+        assertColor(image, 5, 25, RED);
+        assertColor(image, 50, 25, BLUE);
+    }
+
+    @Test
+    void movesJustifiedWordsApart() {
+        String text = "<div style='font-size:20px;width:90px;text-align:%s'>l l l llllllllllllllll</div>";
+        assertEquals(WHITE, paint(text.formatted("left")).getRGB(87, 10) & WHITE);
+        assertNotEquals(WHITE, paint(text.formatted("justify")).getRGB(87, 10) & WHITE);
+    }
+
+    @Test
+    void paintsBoxesOfInlineElementsBehindTheirText() {
+        BufferedImage image = paint("<b style='background-color:blue;color:red;padding:0 10px;font-size:40px'>H</b>");
+        assertColor(image, 1, 20, BLUE);
+        assertColor(image, 15, 20, RED);
+    }
+
+    @Test
+    void makesAPictureOfNothing() {
+        assertEquals(1, paint("").getHeight());
+        assertEquals(1, paint("<html style='display:none'>").getHeight());
+    }
+
+    private static BufferedImage paint(String page) {
+        String css = "<style>body { margin: 0 }</style>";
+        return Painter.paint(BlockLayout.layOut(HtmlParser.parse(css + page), 100), 100);
+    }
+
+    private static void assertColor(BufferedImage image, int x, int y, int color) {
+        assertEquals("%06x".formatted(color), "%06x".formatted(image.getRGB(x, y) & WHITE), "at " + x + "," + y);
+    }
+
+    /** Checks that the box has the color, and that the pixels around its corners are white. */
+    private static void assertBox(BufferedImage image, int color, int left, int top, int right, int bottom) {
+        for (int y = top; y < bottom; y++) {
+            for (int x = left; x < right; x++) {
+                assertColor(image, x, y, color);
+            }
+        }
+        if (left > 0) {
+            assertColor(image, left - 1, top, WHITE);
+        }
+        if (right < image.getWidth() && bottom < image.getHeight()) {
+            assertColor(image, right, bottom, WHITE);
+        }
+    }
+
+    private static int[] column(BufferedImage image, int x, int top, int bottom) {
+        int[] colors = new int[bottom - top];
+        for (int y = top; y < bottom; y++) {
+            colors[y - top] = image.getRGB(x, y) & WHITE;
+        }
+        return colors;
+    }
+}

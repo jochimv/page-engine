@@ -1,6 +1,8 @@
 package pageengine.layout;
 
 import pageengine.html.Element;
+import pageengine.style.Border;
+import pageengine.style.Sides;
 import pageengine.style.Style;
 
 /** A part of a line. */
@@ -22,5 +24,13 @@ public sealed interface Fragment {
      */
     record Inline(Element element, Style style, double x, double y, double width, double height, boolean start,
             boolean end) implements Fragment {
+
+        private static final Border NONE = new Border(0, Border.Line.NONE, null);
+
+        /** The border without the left or right side if the element goes on in another line. */
+        public Sides<Border> visibleBorder() {
+            Sides<Border> border = style.border();
+            return new Sides<>(border.top(), end ? border.right() : NONE, border.bottom(), start ? border.left() : NONE);
+        }
     }
 }
