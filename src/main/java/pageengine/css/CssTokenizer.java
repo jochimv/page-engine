@@ -135,6 +135,12 @@ final class CssTokenizer {
             if (peek(0) != '"' && peek(0) != '\'') {
                 return readUrl();
             }
+            CssToken address = readString();
+            skipSpace();
+            if (address.is(Type.STRING) && peek(0) == ')') {
+                position++;
+                return CssToken.of(Type.URL, address.text());
+            }
             position = start;
         }
         return CssToken.of(Type.FUNCTION, name);

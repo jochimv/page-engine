@@ -1,5 +1,6 @@
 package pageengine.css;
 
+import java.util.List;
 import java.util.Map;
 
 /** The value of a property as it was written. */
@@ -24,6 +25,21 @@ public sealed interface Value {
     }
 
     record Text(String text) implements Value {
+    }
+
+    /** The address of a file, seen from the page. */
+    record Url(String address) implements Value {
+    }
+
+    /** Two values for a horizontal and a vertical direction. */
+    record Pair(Value x, Value y) implements Value {
+    }
+
+    record Shadows(List<Shadow> shadows) implements Value {
+    }
+
+    /** @param color null if the shadow has the color of the text */
+    record Shadow(boolean inside, Value x, Value y, Value blur, Value spread, Value color) {
     }
 
     record Percentage(double amount) implements Value {

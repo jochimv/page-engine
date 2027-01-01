@@ -18,6 +18,7 @@ import pageengine.css.Variables;
 import pageengine.html.Element;
 import pageengine.html.Node;
 import pageengine.html.PageFiles;
+import pageengine.image.Pictures;
 
 /** Finds out which declarations win for an element: those of the page over the default ones, then by specificity and order. */
 public final class StyleResolver {
@@ -27,15 +28,22 @@ public final class StyleResolver {
     private final RuleSet defaultRules = new RuleSet();
     private final RuleSet pageRules = new RuleSet();
     private final Viewport viewport;
+    private final Pictures pictures;
     private final CssParser cssParser;
     private Style root;
 
     /** Collects the rules from all style sheets of the page. */
     public StyleResolver(Element html, PageFiles files, Viewport viewport) {
         this.viewport = viewport;
+        pictures = new Pictures(files);
         cssParser = new CssParser(files, viewport.width());
         defaultRules.add(DEFAULT_RULES);
         collectRules(html);
+    }
+
+    /** The pictures of the page, for both elements and backgrounds. */
+    public Pictures pictures() {
+        return pictures;
     }
 
     private void collectRules(Element element) {
@@ -97,7 +105,7 @@ public final class StyleResolver {
         apply(defaults, false, variables, winners);
         apply(fromPage, false, variables, winners);
         apply(fromPage, true, variables, winners);
-        return StyleComputer.compute(winners, parent, parent == null ? null : root, viewport, variables);
+        return StyleComputer.compute(winners, parent, parent == null ? null : root, viewport, pictures, variables);
     }
 
     private static void apply(List<Declaration> declarations, boolean important, Variables variables,

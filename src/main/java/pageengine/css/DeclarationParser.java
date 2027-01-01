@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import pageengine.css.CssToken.Type;
 
 /** Turns one written declaration into declarations of single properties, which are more than one for a shorthand. */
@@ -85,6 +86,15 @@ final class DeclarationParser {
                     readBorder(List.of(name.substring("border-".length())), components, values);
             case "text-decoration" -> readTextDecoration(components, values);
             case "text-decoration-line" -> readLines(components, values) && values.size() == 1;
+            case "background" -> putAll(Property.allOf(name), components, values, BackgroundParser::parse);
+            case "background-position" -> putAll(List.of(Property.BACKGROUND_POSITION), components, values,
+                    parts -> single(Property.BACKGROUND_POSITION, BackgroundParser.position(parts)));
+            case "background-size" -> putAll(List.of(Property.BACKGROUND_SIZE), components, values,
+                    parts -> single(Property.BACKGROUND_SIZE, BackgroundParser.size(parts)));
+            case "border-radius" -> putAll(Property.allOf(name), components, values, DeclarationParser::readCorners);
+            case "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
+                    "border-bottom-left-radius" -> readCorner(Property.named(name), components, values);
+            case "box-shadow" -> putAll(List.of(Property.BOX_SHADOW), components, values, ShadowParser::parse);
             case "content" -> readContent(components, values);
             case "list-style" -> readListStyle(components, values);
             case "word-wrap" -> readValues("overflow-wrap", components, values);
@@ -217,6 +227,74 @@ final class DeclarationParser {
         values.putIfAbsent(Property.LIST_STYLE_TYPE, missing);
         values.putIfAbsent(Property.LIST_STYLE_POSITION, missing);
         return true;
+    }
+
+    /** Reads up to four horizontal radiuses and, after a slash, up to four vertical ones. Returns null if that fails. */
+    private static Map<Property, Value> readCorners(List<List<CssToken>> components) {
+        int slash = 0;
+        while (slash < components.size() && !components.get(slash).get(0).isSign("/")) {
+            slash++;
+        }
+        List<Value> horizontal = fourRadiuses(components.subList(0, slash));
+        List<Value> vertical = slash == components.size() ? horizontal
+                : fourRadiuses(components.subList(slash + 1, components.size()));
+        if (horizontal == null || vertical == null) {
+            return null;
+        }
+        Map<Property, Value> values = new LinkedHashMap<>();
+        for (int i = 0; i < 4; i++) {
+            values.put(Property.allOf("border-radius").get(i), new Value.Pair(horizontal.get(i), vertical.get(i)));
+        }
+        return values;
+    }
+
+    /** Missing values are those of the opposite corner, or else the first one. */
+    private static List<Value> fourRadiuses(List<List<CssToken>> components) {
+        List<Value> radiuses = new ArrayList<>();
+        for (List<CssToken> component : components) {
+            radiuses.add(ValueParser.parse(Property.BORDER_TOP_LEFT_RADIUS, component));
+        }
+        if (radiuses.isEmpty() || radiuses.size() > 4 || radiuses.contains(null)) {
+            return null;
+        }
+        for (int i = radiuses.size(); i < 4; i++) {
+            radiuses.add(radiuses.get(Math.max(0, i - 2)));
+        }
+        return radiuses;
+    }
+
+    private static boolean readCorner(Property property, List<List<CssToken>> components, Map<Property, Value> values) {
+        if (components.size() > 2) {
+            return false;
+        }
+        return putAll(List.of(property), components, values, parts -> {
+            Value x = ValueParser.parse(property, parts.get(0));
+            Value y = ValueParser.parse(property, parts.get(parts.size() - 1));
+            return x == null || y == null ? null : Map.of(property, new Value.Pair(x, y));
+        });
+    }
+
+    /**
+     * Sets several properties at once.
+     *
+     * @param reader returns their values, or null if something is not allowed
+     */
+    private static boolean putAll(List<Property> properties, List<List<CssToken>> components, Map<Property, Value> values,
+            Function<List<List<CssToken>>, Map<Property, Value>> reader) {
+        Value forAll = components.size() == 1 ? globalValue(components.get(0)) : null;
+        if (forAll != null) {
+            properties.forEach(property -> values.put(property, forAll));
+            return true;
+        }
+        Map<Property, Value> read = reader.apply(components);
+        if (read != null) {
+            properties.forEach(property -> values.put(property, read.get(property)));
+        }
+        return read != null;
+    }
+
+    private static Map<Property, Value> single(Property property, Value value) {
+        return value == null ? null : Map.of(property, value);
     }
 
     private static boolean put(Property property, List<CssToken> component, Map<Property, Value> values) {

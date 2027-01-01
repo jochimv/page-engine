@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class DeclarationParserTest {
@@ -143,17 +144,82 @@ class DeclarationParserTest {
         return DeclarationParser.parse(parts[0], CssTokenizer.tokenize(parts[1]));
     }
 
+    @Test
+    void readsBackgrounds() {
+        assertDeclarations("background-size: 10px", "background-size 10.0px|auto");
+        assertDeclarations("background-size: auto 50%", "background-size auto|50.0%");
+        assertDeclarations("background-size: cover", "background-size cover");
+        assertDeclarations("background-position: left", "background-position 0.0%|50.0%");
+        assertDeclarations("background-position: top", "background-position 50.0%|0.0%");
+        assertDeclarations("background-position: bottom right", "background-position 100.0%|100.0%");
+        assertDeclarations("background-position: center right", "background-position 100.0%|50.0%");
+        assertDeclarations("background-position: 3px center", "background-position 3.0px|50.0%");
+        assertDeclarations("background-position: bottom 5px right 10%", "background-position 90.0%|{PX=-5.0} 100.0%");
+        assertDeclarations("background-position: inherit", "background-position inherit");
+        for (String wrong : List.of("background-size: cover 1px", "background-size: -1px", "background-position: left right",
+                "background-position: 1px left", "background-position: 1px 2px 3px", "background-position: left 1px left 2px",
+                "background-image: a.png", "background: 1px / ", "background: / 1px", "background: red blue",
+                "background: url(a) 1px / 2px / 3px", "background: 1px red 2px 3px", "background: url(a), url(b)")) {
+            assertDeclarations(wrong, "");
+        }
+    }
+
+    @Test
+    void readsTheShorthandForBackgrounds() {
+        assertDeclarations("background: red", "background-color #ff0000, background-image initial, background-repeat initial, "
+                + "background-position initial, background-size initial");
+        assertDeclarations("background: no-repeat url('a b.png') right 2px/contain #123",
+                "background-color #112233, background-image url a b.png, background-repeat no-repeat, "
+                + "background-position 100.0%|2.0px, background-size contain");
+        assertEquals(5, parse("background: unset").size());
+    }
+
+    @Test
+    void readsRoundCorners() {
+        assertDeclarations("border-radius: 1px 2px 3px", "border-top-left-radius 1.0px|1.0px, "
+                + "border-top-right-radius 2.0px|2.0px, border-bottom-right-radius 3.0px|3.0px, "
+                + "border-bottom-left-radius 2.0px|2.0px");
+        assertDeclarations("border-radius: 50% / 1px 2px", "border-top-left-radius 50.0%|1.0px, "
+                + "border-top-right-radius 50.0%|2.0px, border-bottom-right-radius 50.0%|1.0px, "
+                + "border-bottom-left-radius 50.0%|2.0px");
+        assertDeclarations("border-top-left-radius: 1px 2em", "border-top-left-radius 1.0px|2.0em");
+        for (String wrong : List.of("-1px", "1px /", "/ 1px", "1px 2px 3px 4px 5px", "1px / 2px / 3px", "auto")) {
+            assertDeclarations("border-radius: " + wrong, "");
+        }
+    }
+
+    @Test
+    void readsShadows() {
+        assertDeclarations("box-shadow: 1px 2px", "box-shadow outset 1.0px 2.0px 0.0px 0.0px -");
+        assertDeclarations("box-shadow: inset red -1px 0 3px 4px, 0 0 1em #00000080", "box-shadow "
+                + "inset -1.0px 0.0px 3.0px 4.0px #ff0000 + outset 0.0px 0.0px 1.0em 0.0px #7f000000");
+        assertDeclarations("box-shadow: none", "box-shadow none");
+        for (String wrong : List.of("1px", "1px 2px -3px", "1px 2px 3px 4px 5px", "1px red 2px", "1px 2px red blue",
+                "1px 2px,", ", 1px 2px", "inset 1px 2px inset", "none, 1px 2px", "1px 2%")) {
+            assertDeclarations("box-shadow: " + wrong, "");
+        }
+    }
+
     private static String write(Declaration written) {
         Declaration.Known declaration = (Declaration.Known) written;
-        return declaration.property().name().toLowerCase(Locale.ROOT).replace('_', '-') + " "
-                + switch (declaration.value()) {
-                    case Value.Keyword keyword -> keyword.name();
-                    case Value.Length length -> length.amount() + length.unit().name().toLowerCase(Locale.ROOT);
-                    case Value.Sum sum -> sum.lengths() + " " + sum.percentage() + "%";
-                    case Value.Text text -> "'" + text.text() + "'";
-                    case Value.Percentage percentage -> percentage.amount() + "%";
-                    case Value.Number number -> String.valueOf(number.amount());
-                    case Value.Color color -> "#%06x".formatted(color.rgb());
-                };
+        return declaration.property().name().toLowerCase(Locale.ROOT).replace('_', '-') + " " + write(declaration.value());
+    }
+
+    private static String write(Value value) {
+        return switch (value) {
+            case null -> "-";
+            case Value.Url url -> "url " + url.address();
+            case Value.Pair pair -> write(pair.x()) + "|" + write(pair.y());
+            case Value.Shadows shadows -> shadows.shadows().stream().map(shadow -> String.join(" ",
+                    shadow.inside() ? "inset" : "outset", write(shadow.x()), write(shadow.y()), write(shadow.blur()),
+                    write(shadow.spread()), write(shadow.color()))).collect(Collectors.joining(" + "));
+            case Value.Keyword keyword -> keyword.name();
+            case Value.Length length -> length.amount() + length.unit().name().toLowerCase(Locale.ROOT);
+            case Value.Sum sum -> sum.lengths() + " " + sum.percentage() + "%";
+            case Value.Text text -> "'" + text.text() + "'";
+            case Value.Percentage percentage -> percentage.amount() + "%";
+            case Value.Number number -> String.valueOf(number.amount());
+            case Value.Color color -> "#%06x".formatted(color.rgb());
+        };
     }
 }

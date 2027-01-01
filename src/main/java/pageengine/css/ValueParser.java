@@ -44,6 +44,18 @@ final class ValueParser {
             case BORDER_TOP_COLOR, BORDER_RIGHT_COLOR, BORDER_BOTTOM_COLOR, BORDER_LEFT_COLOR, BACKGROUND_COLOR,
                     TEXT_DECORATION_COLOR ->
                     firstOf(keyword(component, Set.of("transparent", "currentcolor")), color(component));
+            case BORDER_TOP_LEFT_RADIUS, BORDER_TOP_RIGHT_RADIUS, BORDER_BOTTOM_RIGHT_RADIUS, BORDER_BOTTOM_LEFT_RADIUS ->
+                    notNegative(size(component));
+            case BOX_SHADOW -> keyword(component, Set.of("none"));
+            case OPACITY -> firstOf(number(component), component.get(0).is(Type.PERCENTAGE)
+                    ? new Value.Number(component.get(0).number() / 100) : null);
+            case OVERFLOW -> keyword(component, Set.of("visible", "hidden", "clip"));
+            case BACKGROUND_IMAGE -> firstOf(keyword(component, Set.of("none")),
+                    component.get(0).is(Type.URL) ? new Value.Url(component.get(0).text()) : null);
+            case BACKGROUND_REPEAT -> keyword(component, Set.of("repeat", "repeat-x", "repeat-y", "no-repeat"));
+            case BACKGROUND_SIZE -> firstOf(keyword(component, Set.of("auto", "cover", "contain")), notNegative(size(component)));
+            case BACKGROUND_POSITION -> firstOf(keyword(component, Set.of("left", "right", "top", "bottom", "center")),
+                    size(component));
             case COLOR -> firstOf(keyword(component, Set.of("currentcolor")), color(component));
             case FONT_SIZE -> firstOf(keyword(component, FONT_SIZES), notNegative(size(component)));
             case FONT_WEIGHT -> firstOf(keyword(component, Set.of("normal", "bold", "bolder", "lighter")),

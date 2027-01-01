@@ -41,7 +41,7 @@ final class BoxTreeBuilder {
         if (style.display() == Style.Display.NONE) {
             return null;
         }
-        return new BoxTreeBuilder(styles, new Pictures(files)).buildBlock(html, style);
+        return new BoxTreeBuilder(styles, styles.pictures()).buildBlock(html, style);
     }
 
     private BlockBox buildBlock(Element element, Style style) {

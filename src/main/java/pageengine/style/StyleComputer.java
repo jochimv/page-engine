@@ -10,6 +10,8 @@ import pageengine.css.Property;
 import pageengine.css.Value;
 import pageengine.css.Variables;
 import pageengine.font.TextFont;
+import pageengine.image.Picture;
+import pageengine.image.Pictures;
 
 /** Turns the winning declarations of one element into its style. */
 final class StyleComputer {
@@ -29,13 +31,16 @@ final class StyleComputer {
     private final Map<Property, Value> values;
     private final Style parent;
     private final Viewport viewport;
+    private final Pictures pictures;
     private final boolean isRoot;
     private final Variables variables;
     private final double rootFontSize;
     private final double fontSize;
     private final int color;
 
-    private StyleComputer(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Variables variables) {
+    private StyleComputer(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Pictures pictures,
+            Variables variables) {
+        this.pictures = pictures;
         this.variables = variables;
         this.values = values;
         this.parent = parent == null ? Style.INITIAL : parent;
@@ -53,8 +58,9 @@ final class StyleComputer {
      * @param parent the style of the parent element, or null for the root
      * @param root the style of the root element, or null for the root itself
      */
-    static Style compute(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Variables variables) {
-        return new StyleComputer(values, parent, root, viewport, variables).compute();
+    static Style compute(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Pictures pictures,
+            Variables variables) {
+        return new StyleComputer(values, parent, root, viewport, pictures, variables).compute();
     }
 
     private Style compute() {
@@ -98,6 +104,8 @@ final class StyleComputer {
                                 style -> style.border().left())),
                 color,
                 compute(Property.BACKGROUND_COLOR, Style::backgroundColor, this::colorOrTransparent),
+                backgroundImage(),
+                effects(display),
                 fontSize,
                 fontWeight,
                 italic,
@@ -127,6 +135,62 @@ final class StyleComputer {
                                 value -> value.isKeyword("inside"))),
                 compute(Property.CONTENT, Style::content, value -> value instanceof Value.Text(String text) ? text : null),
                 variables);
+    }
+
+    private BackgroundImage backgroundImage() {
+        Picture picture = compute(Property.BACKGROUND_IMAGE,
+                style -> style.backgroundImage() == null ? null : style.backgroundImage().picture(),
+                value -> value instanceof Value.Url(String address) ? pictures.find(address) : null);
+        if (picture == null) {
+            return null;
+        }
+        // Position, size and repetition are not inherited even if a page asks for it, which is very rare.
+        String repeat = background(Property.BACKGROUND_REPEAT, new Value.Keyword("repeat")) instanceof Value.Keyword(String name)
+                ? name : "repeat";
+        Value.Pair position = (Value.Pair) background(Property.BACKGROUND_POSITION,
+                new Value.Pair(new Value.Percentage(0), new Value.Percentage(0)));
+        Value size = background(Property.BACKGROUND_SIZE, new Value.Keyword("auto"));
+        boolean given = size instanceof Value.Pair;
+        return new BackgroundImage(picture, repeat.equals("repeat") || repeat.equals("repeat-x"),
+                repeat.equals("repeat") || repeat.equals("repeat-y"), size(position.x()), size(position.y()),
+                size.isKeyword("cover") ? BackgroundImage.Fit.COVER
+                        : size.isKeyword("contain") ? BackgroundImage.Fit.CONTAIN : BackgroundImage.Fit.NONE,
+                given ? notNegative(((Value.Pair) size).x()) : Size.AUTO, given ? notNegative(((Value.Pair) size).y()) : Size.AUTO);
+    }
+
+    private Effects effects(Style.Display display) {
+        double opacity = compute(Property.OPACITY, style -> style.effects().opacity(),
+                value -> Math.clamp(((Value.Number) value).amount(), 0, 1));
+        return new Effects(
+                new Effects.Corners(
+                        compute(Property.BORDER_TOP_LEFT_RADIUS, style -> style.effects().corners().topLeft(), this::radius),
+                        compute(Property.BORDER_TOP_RIGHT_RADIUS, style -> style.effects().corners().topRight(), this::radius),
+                        compute(Property.BORDER_BOTTOM_RIGHT_RADIUS, style -> style.effects().corners().bottomRight(),
+                                this::radius),
+                        compute(Property.BORDER_BOTTOM_LEFT_RADIUS, style -> style.effects().corners().bottomLeft(),
+                                this::radius)),
+                compute(Property.BOX_SHADOW, style -> style.effects().shadows(), this::shadows),
+                opacity,
+                display == Style.Display.INLINE ? opacity * parent.effects().inlineOpacity() : 1,
+                compute(Property.OVERFLOW, style -> style.effects().hidesOverflow(), value -> !value.isKeyword("visible")));
+    }
+
+    private Effects.Radius radius(Value value) {
+        Value.Pair radius = (Value.Pair) value;
+        return new Effects.Radius(notNegative(radius.x()), notNegative(radius.y()));
+    }
+
+    private List<Effects.Shadow> shadows(Value value) {
+        if (!(value instanceof Value.Shadows(List<Value.Shadow> written))) {
+            return List.of();
+        }
+        return written.stream().map(shadow -> new Effects.Shadow(shadow.inside(), size(shadow.x()).toPx(0),
+                size(shadow.y()).toPx(0), notNegative(shadow.blur()).toPx(0), size(shadow.spread()).toPx(0),
+                shadow.color() == null ? (Integer) color : colorOrTransparent(shadow.color()))).toList();
+    }
+
+    private Value background(Property property, Value initial) {
+        return isInitial(property) || values.get(property).isKeyword("inherit") ? initial : values.get(property);
     }
 
     /** Adds the lines of this element to those around it, which go on here whatever this element asks for. */

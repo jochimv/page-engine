@@ -47,9 +47,9 @@ class CssTokenizerTest {
 
     @Test
     void readsAddresses() {
-        assertTokens("url( a;b\\)} ) url('x') url(", "URL a;b)}, SPACE, FUNCTION url, STRING x, SIGN ), SPACE, URL");
+        assertTokens("url( a;b\\)} ) url('x') url(", "URL a;b)}, SPACE, URL x, SPACE, URL");
         assertTokens("url( a/b.css ) url(a\\)b) url(a b) url(a'b')", "URL a/b.css, SPACE, URL a)b, SPACE, URL, SPACE, URL");
-        assertTokens("url(a)b URL( \"x\" )", "URL a, IDENT b, SPACE, FUNCTION URL, SPACE, STRING x, SPACE, SIGN )");
+        assertTokens("url(a)b URL( \"x\" )", "URL a, IDENT b, SPACE, URL x");
     }
 
     @Test

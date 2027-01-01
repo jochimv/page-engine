@@ -10,6 +10,7 @@ import pageengine.font.TextFont;
  *
  * @param color transparency, red, green and blue as in {@code 0xTTRRGGBB}, so that an opaque color starts with 0
  * @param backgroundColor the same, or null if there is no background
+ * @param backgroundImage null if there is none
  * @param content the text that replaces the content of a pseudo-element, or null if there is none
  * @param decorations those of the element itself after those of the elements around it
  */
@@ -21,6 +22,8 @@ public record Style(
         Sides<Border> border,
         int color,
         Integer backgroundColor,
+        BackgroundImage backgroundImage,
+        Effects effects,
         double fontSize,
         int fontWeight,
         boolean italic,
@@ -44,7 +47,7 @@ public record Style(
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),
-            0, null, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of(),
+            0, null, null, Effects.INITIAL, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of(),
             VerticalAlign.INITIAL, ListStyle.INITIAL, null, Variables.NONE);
 
     /** The height of a line with text in this style, in pixels. */

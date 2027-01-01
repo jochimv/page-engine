@@ -36,7 +36,19 @@ public final class CssParser {
     private List<Rule> parseStyleFile(String address, int depth) {
         String source = files.readText(address);
         String folder = address.substring(0, address.lastIndexOf('/') + 1);
-        return source == null ? List.of() : parseRules(CssTokenizer.tokenize(source), folder, depth);
+        return source == null ? List.of() : parseRules(withFolder(CssTokenizer.tokenize(source), folder), folder, depth);
+    }
+
+    /** Addresses are written as seen from the style sheet. This changes those in {@code url()} to be seen from the page. */
+    private static List<CssToken> withFolder(List<CssToken> tokens, String folder) {
+        List<CssToken> result = new ArrayList<>(tokens);
+        for (int i = 0; i < tokens.size(); i++) {
+            CssToken token = tokens.get(i);
+            if (token.is(Type.URL) && !token.text().isEmpty() && !token.text().startsWith("/")) {
+                result.set(i, CssToken.of(Type.URL, folder + token.text()));
+            }
+        }
+        return result;
     }
 
     /** Whether styles with this {@code media} attribute are for the window. */
@@ -94,17 +106,12 @@ public final class CssParser {
     private List<Rule> readImport(List<CssToken> statement, String folder, int depth) {
         List<CssToken> parts = new ArrayList<>(statement.subList(1, statement.size()));
         parts.removeIf(part -> part.is(Type.SPACE) || part.isSign(";"));
-        if (parts.size() >= 3 && parts.get(0).is(Type.FUNCTION) && parts.get(0).text().equalsIgnoreCase("url")) {
-            // The address is a string in brackets.
-            parts.remove(2);
-            parts.remove(0);
-        }
         boolean hasAddress = !parts.isEmpty() && (parts.get(0).is(Type.STRING) || parts.get(0).is(Type.URL));
         if (!hasAddress || !MediaQuery.matches(parts.subList(1, parts.size()), windowWidth) || imports == MAX_IMPORTS) {
             return List.of();
         }
         imports++;
-        return parseStyleFile(folder + parts.get(0).text(), depth + 1);
+        return parseStyleFile((parts.get(0).is(Type.STRING) ? folder : "") + parts.get(0).text(), depth + 1);
     }
 
     /** The position of the next opening brace, or the end. */
