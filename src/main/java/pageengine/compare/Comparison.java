@@ -1,7 +1,6 @@
 package pageengine.compare;
 
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
@@ -12,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
-import javax.imageio.ImageIO;
 import pageengine.html.Element;
 import pageengine.html.HtmlFile;
 import pageengine.html.HtmlParser;
@@ -21,6 +19,7 @@ import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
 import pageengine.layout.Content;
 import pageengine.paint.Painter;
+import pageengine.paint.PngFile;
 
 /** Draws pages with the engine and with Chrome, and writes a report about the differences. */
 public final class Comparison {
@@ -76,16 +75,10 @@ public final class Comparison {
         BufferedImage picture = Painter.paint(root, width);
         Chrome.Capture capture = chrome.capture(source, width, picture.getHeight());
         PictureDifference difference = PictureDifference.between(picture, capture.image());
-        save(picture, name + "-engine.png");
-        save(capture.image(), name + "-chrome.png");
-        save(difference.image(), name + "-difference.png");
+        PngFile.write(picture, report.resolve(name + "-engine.png"));
+        PngFile.write(capture.image(), report.resolve(name + "-chrome.png"));
+        PngFile.write(difference.image(), report.resolve(name + "-difference.png"));
         return compareBlocks(name, html, root, capture.boxes(), difference.share());
-    }
-
-    private void save(BufferedImage image, String fileName) throws IOException {
-        ByteArrayOutputStream png = new ByteArrayOutputStream();
-        ImageIO.write(image, "png", png);
-        Files.write(report.resolve(fileName), png.toByteArray());
     }
 
     static PageResult compareBlocks(String name, Element html, BlockBox root, List<Box> chromeBoxes, double share) {

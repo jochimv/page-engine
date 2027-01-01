@@ -22,12 +22,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import pageengine.layout.BlockLayout;
 
 /** The installed Chrome, started without a window and controlled over its debugging connection. */
 final class Chrome implements AutoCloseable {
 
-    /** The height of the window, which percentage heights refer to. The same as in the engine. */
-    private static final int WINDOW_HEIGHT = 600;
     private static final int START_SECONDS = 30;
 
     /** Waits for the font, then lists the position of every element, or "-" for elements without a box. */
@@ -115,7 +114,7 @@ final class Chrome implements AutoCloseable {
         connection.send("Page.enable", "");
         connection.send("Emulation.setScriptExecutionDisabled", "\"value\":true");
         connection.send("Emulation.setDeviceMetricsOverride",
-                "\"width\":%d,\"height\":%d,\"deviceScaleFactor\":1,\"mobile\":false".formatted(width, WINDOW_HEIGHT));
+                "\"width\":%d,\"height\":%d,\"deviceScaleFactor\":1,\"mobile\":false".formatted(width, BlockLayout.VIEWPORT_HEIGHT));
         connection.sendAndWaitFor("Page.loadEventFired", "Page.navigate", "\"url\":\"" + page.toUri() + "\"");
         String boxes = ChromeConnection.stringIn(connection.send("Runtime.evaluate",
                 "\"awaitPromise\":true,\"expression\":\"" + LIST_ELEMENTS.replace("\n", " ") + "\""), "value");

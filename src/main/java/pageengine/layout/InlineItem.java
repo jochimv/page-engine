@@ -15,7 +15,7 @@ sealed interface InlineItem {
     }
 
     /** @param last false if the element is interrupted by a block and goes on after it */
-    record End(Element element, Style style, boolean last) implements InlineItem {
+    record End(Style style, boolean last) implements InlineItem {
     }
 
     record LineBreak() implements InlineItem {

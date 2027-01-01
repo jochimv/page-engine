@@ -47,11 +47,11 @@ final class CssTokenizer {
         if (startsNumber()) {
             return readNumber();
         }
-        for (String htmlComment : new String[] {"<!--", "-->"}) {
-            if (source.startsWith(htmlComment, position)) {
-                position += htmlComment.length();
-                return CssToken.of(Type.SIGN, htmlComment);
-            }
+        if (source.startsWith("<!--", position)) {
+            return readSign("<!--");
+        }
+        if (source.startsWith("-->", position)) {
+            return readSign("-->");
         }
         if (startsName(0)) {
             return readIdentLike();
@@ -65,8 +65,12 @@ final class CssTokenizer {
             position++;
             return CssToken.of(Type.AT_KEYWORD, readName());
         }
-        position++;
-        return CssToken.of(Type.SIGN, String.valueOf((char) c));
+        return readSign(String.valueOf((char) c));
+    }
+
+    private CssToken readSign(String sign) {
+        position += sign.length();
+        return CssToken.of(Type.SIGN, sign);
     }
 
     private CssToken readString() {

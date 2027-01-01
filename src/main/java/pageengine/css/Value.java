@@ -3,6 +3,10 @@ package pageengine.css;
 /** The value of a property as it was written. */
 public sealed interface Value {
 
+    default boolean isKeyword(String name) {
+        return this instanceof Keyword keyword && keyword.name().equals(name);
+    }
+
     record Keyword(String name) implements Value {
     }
 

@@ -86,12 +86,12 @@ final class BoxTreeBuilder {
             openElements.add(start);
             addChildren(element, style);
             openElements.remove(openElements.size() - 1);
-            items.add(new InlineItem.End(element, style, true));
+            items.add(new InlineItem.End(style, true));
         }
 
         private void addBlock(BlockBox child) {
             for (int i = openElements.size() - 1; i >= 0; i--) {
-                items.add(new InlineItem.End(openElements.get(i).element(), openElements.get(i).style(), false));
+                items.add(new InlineItem.End(openElements.get(i).style(), false));
             }
             finishParagraph();
             block.add(child);

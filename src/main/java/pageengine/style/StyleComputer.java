@@ -65,7 +65,7 @@ final class StyleComputer {
                 compute(Property.BACKGROUND_COLOR, Style::backgroundColor, this::colorOrTransparent),
                 fontSize,
                 compute(Property.FONT_WEIGHT, Style::fontWeight, this::fontWeight),
-                compute(Property.FONT_STYLE, Style::italic, value -> !value.equals(new Value.Keyword("normal"))),
+                compute(Property.FONT_STYLE, Style::italic, value -> !value.isKeyword("normal")),
                 compute(Property.LINE_HEIGHT, Style::lineHeight, this::lineHeight),
                 compute(Property.TEXT_ALIGN, Style::textAlign, value -> keyword(value, Style.TextAlign.class)));
     }
@@ -75,10 +75,10 @@ final class StyleComputer {
         if (value == null) {
             return part.apply(INHERITED.contains(property) ? parent : Style.INITIAL);
         }
-        if (value.equals(new Value.Keyword("inherit"))) {
+        if (value.isKeyword("inherit")) {
             return part.apply(parent);
         }
-        if (value.equals(new Value.Keyword("initial"))) {
+        if (value.isKeyword("initial")) {
             return part.apply(Style.INITIAL);
         }
         return convert.apply(value);
@@ -115,7 +115,7 @@ final class StyleComputer {
 
     private boolean isInitial(Property property) {
         Value value = values.get(property);
-        return value == null || value.equals(new Value.Keyword("initial"));
+        return value == null || value.isKeyword("initial");
     }
 
     /** Borders are whole pixels wide, and never disappear because they are thin. */
@@ -131,7 +131,7 @@ final class StyleComputer {
         if (value instanceof Value.Color written) {
             return written.rgb();
         }
-        return value.equals(new Value.Keyword("currentcolor")) ? (Integer) color : null;
+        return value.isKeyword("currentcolor") ? (Integer) color : null;
     }
 
     private double fontSize(Value value) {
@@ -154,7 +154,7 @@ final class StyleComputer {
                     inherited < 350 ? 400 : inherited < 550 ? 700 : Math.max(900, inherited);
             case Value.Keyword(String name) when name.equals("lighter") ->
                     inherited < 550 ? Math.min(100, inherited) : inherited < 750 ? 400 : 700;
-            default -> value.equals(new Value.Keyword("bold")) ? 700 : 400;
+            default -> value.isKeyword("bold") ? 700 : 400;
         };
     }
 

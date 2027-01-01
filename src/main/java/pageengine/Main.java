@@ -1,21 +1,19 @@
 package pageengine;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import javax.imageio.ImageIO;
 import pageengine.compare.Comparison;
 import pageengine.html.HtmlFile;
 import pageengine.html.HtmlParser;
 import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
 import pageengine.paint.Painter;
+import pageengine.paint.PngFile;
 
 /** The command line. */
 public final class Main {
@@ -118,9 +116,7 @@ public final class Main {
     }
 
     private static void render(Path page, Path picture, int width) throws IOException {
-        ByteArrayOutputStream png = new ByteArrayOutputStream();
-        ImageIO.write(Painter.paint(layOut(page, width), width), "png", png);
-        Files.write(picture, png.toByteArray());
+        PngFile.write(Painter.paint(layOut(page, width), width), picture);
     }
 
     private static BlockBox layOut(Path page, int width) throws IOException {

@@ -44,7 +44,7 @@ public final class Painter {
     }
 
     /** The lowest point of the box and everything in it. */
-    public static double bottom(BlockBox box) {
+    private static double bottom(BlockBox box) {
         double bottom = box.y() + box.height();
         for (Content content : box.contents()) {
             bottom = Math.max(bottom, switch (content) {

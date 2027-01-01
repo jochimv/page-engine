@@ -9,7 +9,7 @@ import pageengine.style.Style;
 public final class BlockLayout {
 
     /** What a percentage height of the root element refers to. */
-    private static final double VIEWPORT_HEIGHT = 600;
+    public static final int VIEWPORT_HEIGHT = 600;
     private static final double UNKNOWN = Double.NaN;
 
     private final VerticalFlow flow = new VerticalFlow();
@@ -51,6 +51,12 @@ public final class BlockLayout {
                 case Paragraph paragraph -> layOutParagraph(paragraph, style, box.x() + leftEdge, contentWidth);
             }
         }
+        placeBottom(box, parent, topEdge, givenHeight, bottomEdge);
+        flow.addMargin(style.margin().bottom().toPx(availableWidth));
+    }
+
+    /** Finds the height of the box after its content, and decides which margins collapse through its bottom edge. */
+    private void placeBottom(BlockBox box, BlockBox parent, double topEdge, double givenHeight, double bottomEdge) {
         if (Double.isNaN(givenHeight)) {
             if (parent == null || bottomEdge > 0) {
                 flow.applyMargins();
@@ -69,7 +75,6 @@ public final class BlockLayout {
         } else if (parent.hasTop()) {
             flow.placeWaitingBlocks();
         }
-        flow.addMargin(style.margin().bottom().toPx(availableWidth));
     }
 
     private void layOutParagraph(Paragraph paragraph, Style blockStyle, double left, double width) {

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Builds the tree of elements. Every source gives a tree: missing end tags are added, and end tags that fit nothing are
@@ -32,6 +33,10 @@ public final class HtmlParser {
     private static final Set<String> BLOCKS = union(CLOSE_PARAGRAPH, SCOPE_LIMITS,
             Set.of("body", "tbody", "tfoot", "thead", "tr"));
     private static final Set<String> LIST_ITEM_LIMITS = union(SCOPE_LIMITS, Set.of("ol", "ul"));
+
+    /** A new item closes the one before it, even from inside of these three, but not from inside of other blocks. */
+    private static final Set<String> NEXT_ITEM_LIMITS = BLOCKS.stream()
+            .filter(name -> !Set.of("address", "div", "p").contains(name)).collect(Collectors.toUnmodifiableSet());
 
     private final Element html = new Element("html", new LinkedHashMap<>());
     private final Element head = new Element("head", new LinkedHashMap<>());
@@ -115,8 +120,8 @@ public final class HtmlParser {
     private void closeForStartTag(String name) {
         if (CLOSE_PARAGRAPH.contains(name)) {
             switch (name) {
-                case "li" -> closeItem(Set.of("li"));
-                case "dd", "dt" -> closeItem(Set.of("dd", "dt"));
+                case "li" -> close(Set.of("li"), NEXT_ITEM_LIMITS);
+                case "dd", "dt" -> close(Set.of("dd", "dt"), NEXT_ITEM_LIMITS);
                 default -> {
                 }
             }
@@ -138,12 +143,6 @@ public final class HtmlParser {
             default -> {
             }
         }
-    }
-
-    private void closeItem(Set<String> names) {
-        Set<String> limits = new HashSet<>(BLOCKS);
-        limits.removeAll(Set.of("address", "div", "p"));
-        close(names, limits);
     }
 
     private void endTag(String name) {

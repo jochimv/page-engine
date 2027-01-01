@@ -52,7 +52,7 @@ final class BoxPrinter {
         if (element.id() != null) {
             text.append('#').append(element.id());
         }
-        element.classes().stream().filter(name -> !name.isEmpty()).sorted().forEach(name -> text.append('.').append(name));
+        element.classes().stream().sorted().forEach(name -> text.append('.').append(name));
         return text.toString();
     }
 

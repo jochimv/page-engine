@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public final class Element implements Node {
 
@@ -34,7 +36,8 @@ public final class Element implements Node {
 
     public Set<String> classes() {
         if (classes == null) {
-            classes = Set.copyOf(List.of(attributes.getOrDefault("class", "").strip().split("[ \t\n\f\r]+")));
+            classes = Pattern.compile("[ \t\n\f\r]+").splitAsStream(attributes.getOrDefault("class", ""))
+                    .filter(name -> !name.isEmpty()).collect(Collectors.toUnmodifiableSet());
         }
         return classes;
     }
