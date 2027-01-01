@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Selectors for attributes, siblings and positions</title>
+<style>
+p { margin: 0 0 4px; padding: 2px 6px }
+h2 { margin: 8px 0 4px; font-size: 18px }
+h2 + p { font-weight: bold }
+h2.a ~ p { background-color: #fce5cd }
+.list p:nth-child(odd) { background-color: #d0e0e3 }
+.list p:nth-child(3n + 1) { border: 1px solid #45818e }
+.list p:first-child { color: #990000 }
+.list p:last-child { color: #38761d }
+.list p:not(.plain):not(:first-child) { text-align: right }
+[title] { text-decoration: underline }
+[title^="to"] { background-color: #ffe599 }
+[title$="end" i] { font-style: italic }
+[lang|=en] { letter-spacing: 2px }
+</style>
+<h2>Siblings</h2><p>directly after the heading</p><p>later</p>
+<h2 class="a">Later siblings</h2><p>directly after the heading</p><p>later</p>
+<div class="list"><p>1: first</p><p>2</p><p class="plain">3: plain</p><p>4</p><p>5</p><p>6</p><p>7: last</p></div>
+<h2>Attributes</h2>
+<p>A <span title="x">title</span>, one <span title="top">that starts with “to”</span>, one <span title="The END">that ends with “end”</span>, and a <span lang="en-GB">language</span>.</p>

@@ -28,7 +28,7 @@ class RandomPagesTest {
             "</ul>", "<h1>", "</h1>", "<table>", "<tr>", "<td>", "</table>", "<style>", "</style>", "<title>", "</title>",
             "<html", "<body", "<head>", "</body>", "<div style='", "<b class=x style=\"", "<p id=y style='");
     private static final List<String> CSS_PARTS = List.of("{", "}", "(", ")", "[", "]", ";", ":", ",", ">", "*", ".x", "#y",
-            "p", "div", "b", "/*", "*/", "'", "\"", "\\", "\n", " ", "@media", "!important", "url(", "rgb(", "1", "-", "%",
+            "p", "div", "b", "+", "~", ":not(", ":nth-child(", "2n", ":first-child", "[title^=", "]", "/*", "*/", "'", "\"", "\\", "\n", " ", "@media", "!important", "url(", "rgb(", "1", "-", "%",
             "em", "px", "e", "0", "99999999999", "-99999999999", "1e400", "inherit", "initial", "auto", "red", "#f00",
             "display:block;", "display:inline;", "display:none;", "width:", "height:", "margin:", "padding:", "border:",
             "border-left:", "color:", "background-color:", "font-size:", "line-height:", "text-align:", "solid ", "dashed ",

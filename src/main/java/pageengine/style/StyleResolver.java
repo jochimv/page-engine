@@ -10,6 +10,7 @@ import java.util.Map;
 import pageengine.css.CssParser;
 import pageengine.css.Declaration;
 import pageengine.css.Property;
+import pageengine.css.Rule;
 import pageengine.css.Value;
 import pageengine.html.Element;
 import pageengine.html.Node;
@@ -17,8 +18,9 @@ import pageengine.html.Node;
 /** Finds out which declarations win for an element: those of the page over the default ones, then by specificity and order. */
 public final class StyleResolver {
 
-    private static final RuleSet DEFAULT_RULES = loadDefaultRules();
+    private static final List<Rule> DEFAULT_RULES = loadDefaultRules();
 
+    private final RuleSet defaultRules = new RuleSet();
     private final RuleSet pageRules = new RuleSet();
     private final Viewport viewport;
     private Style root;
@@ -26,6 +28,7 @@ public final class StyleResolver {
     /** Collects the rules from all {@code style} elements of the page. */
     public StyleResolver(Element html, Viewport viewport) {
         this.viewport = viewport;
+        defaultRules.add(DEFAULT_RULES);
         collectRules(html);
     }
 
@@ -49,7 +52,7 @@ public final class StyleResolver {
             fromPage.addAll(CssParser.parseStyleAttribute(attribute));
         }
         Map<Property, Value> winners = new EnumMap<>(Property.class);
-        apply(DEFAULT_RULES.declarationsFor(element), false, winners);
+        apply(defaultRules.declarationsFor(element), false, winners);
         apply(fromPage, false, winners);
         apply(fromPage, true, winners);
         Style style = StyleComputer.compute(winners, parent, parent == null ? null : root, viewport);
@@ -67,11 +70,9 @@ public final class StyleResolver {
         }
     }
 
-    private static RuleSet loadDefaultRules() {
+    private static List<Rule> loadDefaultRules() {
         try (InputStream file = StyleResolver.class.getResourceAsStream("default.css")) {
-            RuleSet rules = new RuleSet();
-            rules.add(CssParser.parseStyleSheet(new String(file.readAllBytes(), StandardCharsets.UTF_8)));
-            return rules;
+            return CssParser.parseStyleSheet(new String(file.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

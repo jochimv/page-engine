@@ -17,7 +17,7 @@ class CssParserTest {
 
     @Test
     void skipsRulesWithUnknownSelectors() {
-        assertWidths("p:hover { width: 1px } p, a[x='}'] { width: 2px } p { width: 3px }", 3);
+        assertWidths("p:hover { width: 1px } p, a[x!='}'] { width: 2px } p { width: 3px }", 3);
     }
 
     @Test

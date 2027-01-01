@@ -13,8 +13,11 @@ public final class Element implements Node {
     private final String name;
     private final Map<String, String> attributes;
     private final List<Node> children = new ArrayList<>();
+    private final List<Element> childElements = new ArrayList<>();
     private Set<String> classes;
     private Element parent;
+    private int depth;
+    private int position = 1;
 
     public Element(String name, Map<String, String> attributes) {
         this.name = name;
@@ -50,9 +53,27 @@ public final class Element implements Node {
         return Collections.unmodifiableList(children);
     }
 
+    public List<Element> childElements() {
+        return Collections.unmodifiableList(childElements);
+    }
+
+    /** How many elements are around this one. */
+    public int depth() {
+        return depth;
+    }
+
+    /** The position among the elements with the same parent, starting at 1. */
+    public int position() {
+        return position;
+    }
+
+    /** The child must not have children yet. */
     void append(Element child) {
         child.parent = this;
+        child.depth = depth + 1;
         children.add(child);
+        childElements.add(child);
+        child.position = childElements.size();
     }
 
     /** Joins the text with a text that comes directly before it. */

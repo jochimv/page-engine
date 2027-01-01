@@ -26,7 +26,8 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
 
 - **HTML:** elements, attributes, text, comments, character references, and pages with missing or wrong end tags. Files are
   read as UTF-8.
-- **CSS:** `<style>` elements and `style` attributes. Selectors by element, class, id, descendant and child. Specificity,
+- **CSS:** `<style>` elements and `style` attributes. Selectors by element, class, id, attribute, descendant, child and sibling, and
+  `:first-child`, `:last-child`, `:nth-child()`, `:not()` and `:root`. Specificity,
   `!important`, inheritance, `inherit` and `initial`. What it does not know is skipped.
 - **Boxes:** `display` (`block`, `inline`, `inline-block`, `list-item`, `none`), `width`, `height`, their `min-` and `max-` forms, `box-sizing`, `margin`,
   `padding`, `border`, `background-color`.

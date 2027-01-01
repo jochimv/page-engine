@@ -8,12 +8,13 @@ import java.util.Map;
 import pageengine.css.Declaration;
 import pageengine.css.Rule;
 import pageengine.css.Selector;
+import pageengine.css.SelectorMatcher;
 import pageengine.html.Element;
 
 /** Rules in their order, grouped by the name of the element that they are for. */
 final class RuleSet {
 
-    private record Entry(Selector selector, int order, List<Declaration> declarations) {
+    private record Entry(Selector selector, SelectorMatcher matcher, int order, List<Declaration> declarations) {
     }
 
     private static final Comparator<Entry> WEAKEST_FIRST =
@@ -27,7 +28,7 @@ final class RuleSet {
         for (Rule rule : rules) {
             for (Selector selector : rule.selectors()) {
                 entries.computeIfAbsent(selector.elementName(), name -> new ArrayList<>())
-                        .add(new Entry(selector, count, rule.declarations()));
+                        .add(new Entry(selector, new SelectorMatcher(selector), count, rule.declarations()));
             }
             count++;
         }
@@ -38,7 +39,7 @@ final class RuleSet {
         List<Entry> matching = new ArrayList<>();
         for (String name : new String[] {null, element.name()}) {
             for (Entry entry : entries.getOrDefault(name, List.of())) {
-                if (entry.selector().matches(element)) {
+                if (entry.matcher().matches(element)) {
                     matching.add(entry);
                 }
             }
