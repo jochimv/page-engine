@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import pageengine.html.Element;
 import pageengine.image.Picture;
+import pageengine.style.Offset;
 import pageengine.style.Sides;
 import pageengine.style.Style;
 
@@ -21,6 +22,8 @@ public final class BlockBox implements Content {
     private double height;
     private double marginBottom;
     private Sides<Double> edges;
+    /** How {@code position: relative} moves the box, for itself and for the inline elements around it. */
+    private final List<Offset> offsets = new ArrayList<>();
     private double offsetX;
     private double offsetY;
     private final Marker marker;
@@ -42,6 +45,7 @@ public final class BlockBox implements Content {
         this.style = style;
         this.marker = marker;
         this.picture = picture;
+        moveWith(style.offset());
     }
 
     /** Places the marker next to the first line, if there is one. */
@@ -156,10 +160,17 @@ public final class BlockBox implements Content {
         return !Double.isNaN(y);
     }
 
-    /** How far the box has to be moved once everything has its normal position. */
-    void setOffset(double x, double y) {
-        offsetX = x;
-        offsetY = y;
+    /** @param offset null for no offset */
+    void moveWith(Offset offset) {
+        if (offset != null) {
+            offsets.add(offset);
+        }
+    }
+
+    /** Finds out how far the box has to be moved once everything has its normal position. */
+    void findOffset(double availableWidth, double availableHeight) {
+        offsetX = offsets.stream().mapToDouble(offset -> offset.x(availableWidth)).sum();
+        offsetY = offsets.stream().mapToDouble(offset -> offset.y(availableHeight)).sum();
     }
 
     /** Moves this box and all boxes inside by their offsets. */

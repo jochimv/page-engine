@@ -56,6 +56,14 @@ class RelativePositionTest {
     }
 
     @Test
+    void movesBlocksInsideOfInlineElements() {
+        BlockBox block = (BlockBox) body("<b style='position:relative;left:9px'><i style='position:relative;top:1px'>"
+                + "<p style='position:relative;left:1px'>a</p></i></b>").contents().get(1);
+        assertEquals(10, block.x());
+        assertEquals(1, block.y());
+    }
+
+    @Test
     void movesBoxesInLines() {
         Line line = body("<p><span style='display:inline-block;height:9px;position:relative;top:5px;left:2px'></span>").firstLine();
         BlockBox box = ((Fragment.Box) line.fragments().get(0)).box();

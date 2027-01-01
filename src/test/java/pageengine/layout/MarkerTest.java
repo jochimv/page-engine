@@ -47,6 +47,13 @@ class MarkerTest {
     }
 
     @Test
+    void itemsWithoutVisibleContentAreOneLineHigh() {
+        List<BlockBox> items = items("<ul style='margin:16px 0;line-height:18px'><li><b></b><li><li>a</ul>");
+        assertEquals(18, items.get(0).height());
+        assertEquals(36, items.get(2).y() - items.get(0).y());
+    }
+
+    @Test
     void canPutMarkersIntoTheText() {
         BlockBox item = items("<ul style='list-style-position:inside;font-size:16px'><li>a</ul>").get(0);
         assertNull(item.marker());

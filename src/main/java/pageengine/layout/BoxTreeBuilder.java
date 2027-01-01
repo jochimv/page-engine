@@ -57,10 +57,7 @@ final class BoxTreeBuilder {
             content.items.add(marker.asItem());
         }
         content.addChildren(element, style);
-        content.finishParagraph();
-        if (marker != null && block.contents().isEmpty()) {
-            block.add(new Paragraph(List.of(), true));
-        }
+        content.finishParagraph(marker != null && block.contents().isEmpty());
         return block;
     }
 
@@ -163,7 +160,8 @@ final class BoxTreeBuilder {
             for (int i = openElements.size() - 1; i >= 0; i--) {
                 items.add(new InlineItem.End(openElements.get(i).style(), false));
             }
-            finishParagraph();
+            finishParagraph(false);
+            openElements.forEach(element -> child.moveWith(element.style().offset()));
             block.add(child);
             for (InlineItem.Start start : openElements) {
                 items.add(new InlineItem.Start(start.element(), start.style(), false));
@@ -222,10 +220,11 @@ final class BoxTreeBuilder {
             }
         }
 
-        void finishParagraph() {
+        /** @param alwaysVisible whether there is a line even if nothing can be seen in it */
+        void finishParagraph(boolean alwaysVisible) {
             removeSpaceAtEnd();
-            if (!items.isEmpty()) {
-                block.add(new Paragraph(items, false));
+            if (!items.isEmpty() || alwaysVisible) {
+                block.add(new Paragraph(items, alwaysVisible));
             }
             items = new ArrayList<>();
             afterSpace = true;
