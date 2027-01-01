@@ -1,5 +1,7 @@
 package pageengine.style;
 
+import pageengine.font.TextFont;
+
 public sealed interface LineHeight {
 
     /** As high as the font wants it. */
@@ -11,5 +13,13 @@ public sealed interface LineHeight {
     }
 
     record Px(double amount) implements LineHeight {
+    }
+
+    default double toPx(TextFont font) {
+        return switch (this) {
+            case Normal normal -> font.lineHeight();
+            case Factor factor -> factor.factor() * font.size();
+            case Px px -> px.amount();
+        };
     }
 }

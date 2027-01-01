@@ -3,6 +3,8 @@ package pageengine.paint;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 import pageengine.layout.BlockBox;
@@ -10,6 +12,7 @@ import pageengine.layout.Content;
 import pageengine.layout.Fragment;
 import pageengine.layout.Line;
 import pageengine.layout.Paragraph;
+import pageengine.style.ListStyle;
 
 /** Draws the boxes of a page into a picture that is as high as the page. */
 public final class Painter {
@@ -49,11 +52,15 @@ public final class Painter {
         for (Content content : box.contents()) {
             bottom = Math.max(bottom, switch (content) {
                 case BlockBox child -> bottom(child);
-                case Paragraph paragraph -> paragraph.lines().stream()
-                        .mapToDouble(line -> line.y() + line.height()).max().orElse(0);
+                case Paragraph paragraph -> paragraph.lines().stream().mapToDouble(Painter::bottom).max().orElse(0);
             });
         }
         return bottom;
+    }
+
+    private static double bottom(Line line) {
+        return line.fragments().stream().mapToDouble(fragment -> fragment instanceof Fragment.Box(BlockBox box)
+                ? bottom(box) : 0).reduce(line.y() + line.height(), Math::max);
     }
 
     /** The background of the root, or else that of the body, belongs to the whole picture and not to the box. */
@@ -74,10 +81,14 @@ public final class Painter {
         graphics.setColor(background == null ? Color.WHITE : new Color(background));
         graphics.fillRect(0, 0, width, height);
         if (root != null) {
-            // All text comes after all blocks, so that a block never covers the text of another one.
-            forEachBlock(root, this::paintBlock);
-            forEachBlock(root, this::paintLines);
+            paintWithContent(root);
         }
+    }
+
+    /** All text comes after all blocks, so that a block never covers the text of another one. */
+    private void paintWithContent(BlockBox box) {
+        forEachBlock(box, this::paintBlock);
+        forEachBlock(box, this::paintLines);
     }
 
     private static void forEachBlock(BlockBox box, Consumer<BlockBox> action) {
@@ -95,6 +106,9 @@ public final class Painter {
     }
 
     private void paintLines(BlockBox box) {
+        if (box.marker() != null) {
+            paintFragment(box.marker());
+        }
         for (Content content : box.contents()) {
             if (content instanceof Paragraph paragraph) {
                 for (Line line : paragraph.lines()) {
@@ -104,9 +118,29 @@ public final class Painter {
         }
     }
 
+    private void paintSymbol(Fragment.Symbol symbol) {
+        double x = symbol.x();
+        double y = symbol.y();
+        double size = symbol.size();
+        graphics.setColor(new Color(symbol.color()));
+        if (symbol.type() == ListStyle.Type.SQUARE) {
+            graphics.fill(new Rectangle2D.Double(Math.round(x), Math.round(y), size, size));
+            return;
+        }
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        if (symbol.type() == ListStyle.Type.DISC) {
+            graphics.fill(new Ellipse2D.Double(x, y, size, size));
+        } else {
+            graphics.draw(new Ellipse2D.Double(x, y, size, size));
+        }
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    }
+
     private void paintFragment(Fragment fragment) {
         switch (fragment) {
             case Fragment.Text text -> texts.paint(text);
+            case Fragment.Box(BlockBox box) -> paintWithContent(box);
+            case Fragment.Symbol symbol -> paintSymbol(symbol);
             case Fragment.Inline inline -> boxes.paint(inline.x(), inline.y(), inline.width(), inline.height(),
                     inline.style().backgroundColor(), inline.visibleBorder());
         }

@@ -67,6 +67,7 @@ final class DeclarationParser {
                     readBorder(List.of(name.substring("border-".length())), components, values);
             case "text-decoration" -> readTextDecoration(components, values);
             case "text-decoration-line" -> readLines(components, values) && values.size() == 1;
+            case "list-style" -> readListStyle(components, values);
             case "word-wrap" -> readValues("overflow-wrap", components, values);
             default -> {
                 Property property = Property.named(name);
@@ -164,6 +165,25 @@ final class DeclarationParser {
             }
         }
         values.put(Property.TEXT_DECORATION_LINE, new Value.Keyword(String.join(" ", names)));
+        return true;
+    }
+
+    /** Reads a type and a position in any order. What is missing gets its initial value. */
+    private static boolean readListStyle(List<List<CssToken>> components, Map<Property, Value> values) {
+        Value forAll = components.size() == 1 ? globalValue(components.get(0)) : null;
+        if (forAll == null) {
+            for (List<CssToken> component : components) {
+                Property property = ValueParser.parse(Property.LIST_STYLE_TYPE, component) != null
+                        ? Property.LIST_STYLE_TYPE : Property.LIST_STYLE_POSITION;
+                Value value = ValueParser.parse(property, component);
+                if (value == null || values.put(property, value) != null) {
+                    return false;
+                }
+            }
+        }
+        Value missing = forAll != null ? forAll : new Value.Keyword("initial");
+        values.putIfAbsent(Property.LIST_STYLE_TYPE, missing);
+        values.putIfAbsent(Property.LIST_STYLE_POSITION, missing);
         return true;
     }
 

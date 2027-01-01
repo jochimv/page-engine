@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 import pageengine.style.Style;
 
 /** Breaks a paragraph into lines. */
@@ -16,6 +17,7 @@ final class ParagraphLayout {
     private final double x;
     private final double width;
     private final double indent;
+    private final boolean alwaysVisible;
     private final List<Segment> segments;
     private final List<Line> lines = new ArrayList<>();
     private double y;
@@ -25,18 +27,23 @@ final class ParagraphLayout {
     /** The inline elements that are open at the start of the next line. */
     private final List<InlineItem.Start> openElements = new ArrayList<>();
 
-    /** @param first whether the first line of the paragraph is the first one of the block */
-    ParagraphLayout(Paragraph paragraph, Style blockStyle, double x, double width, boolean first) {
+    /**
+     * @param first whether the first line of the paragraph is the first one of the block
+     * @param boxLayout lays out a block that stands in a line, and returns its width with the margins
+     */
+    ParagraphLayout(Paragraph paragraph, Style blockStyle, double x, double width, boolean first,
+            ToDoubleFunction<BlockBox> boxLayout) {
         this.blockStyle = blockStyle;
         this.x = x;
         this.width = width;
         indent = first ? blockStyle.text().indent().toPx(width) : 0;
-        segments = Segmenter.cut(paragraph.items(), blockStyle, width);
+        alwaysVisible = paragraph.isAlwaysVisible();
+        segments = Segmenter.cut(paragraph.items(), blockStyle, width, boxLayout);
     }
 
     /** Whether there will be any line at all. */
     boolean isVisible() {
-        return segments.stream().anyMatch(Segment::isVisible);
+        return alwaysVisible || segments.stream().anyMatch(Segment::isVisible);
     }
 
     List<Line> layOut(double top) {
@@ -65,7 +72,7 @@ final class ParagraphLayout {
                 finishLine(true);
             }
         }
-        if (line.stream().anyMatch(Segment::isVisible)) {
+        if (line.stream().anyMatch(Segment::isVisible) || lines.isEmpty()) {
             finishLine(true);
         }
         return lines;

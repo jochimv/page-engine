@@ -35,6 +35,7 @@ public final class FontFace {
     private final Font font;
     private final Font withoutLigatures;
     private final LineMetrics metrics;
+    private final double xHeight;
 
     private FontFace(boolean bold, boolean italic) {
         try (InputStream file = openFile(bold, italic)) {
@@ -49,6 +50,7 @@ public final class FontFace {
         }
         withoutLigatures = font.deriveFont(Map.of(TextAttribute.LIGATURES, 0));
         metrics = font.getLineMetrics("", CONTEXT);
+        xHeight = -font.createGlyphVector(CONTEXT, "x").getVisualBounds().getY();
     }
 
     public static FontFace of(boolean bold, boolean italic) {
@@ -81,6 +83,10 @@ public final class FontFace {
 
     private static int toWholePixels(double units, double fontSize) {
         return (int) Math.round(units * fontSize / UNITS_PER_EM);
+    }
+
+    double xHeight() {
+        return xHeight;
     }
 
     /** Where each character starts, in units of the font, and at the end the width of the whole text. */

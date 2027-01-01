@@ -10,6 +10,11 @@ sealed interface Piece {
     /** Whether a line with nothing else in it takes up space. Elements without text, edges or margins do not. */
     boolean isVisible();
 
+    /** Whether this is something in the line that is not text, so that a space before it is not at the end. */
+    default boolean isAtom() {
+        return this instanceof Tab || this instanceof Box || this instanceof Symbol;
+    }
+
     /**
      * A range of a text.
      *
@@ -95,6 +100,23 @@ sealed interface Piece {
             }
             double toNextStop = distance - x % distance;
             return new Tab(item, toNextStop < space / 2 ? toNextStop + distance : toNextStop);
+        }
+    }
+
+    /** @param width with the margins */
+    record Box(InlineItem.Box item, double width) implements Piece {
+
+        @Override
+        public boolean isVisible() {
+            return true;
+        }
+    }
+
+    record Symbol(InlineItem.Symbol item, double width) implements Piece {
+
+        @Override
+        public boolean isVisible() {
+            return true;
         }
     }
 

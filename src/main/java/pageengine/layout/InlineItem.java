@@ -20,4 +20,12 @@ sealed interface InlineItem {
 
     record LineBreak() implements InlineItem {
     }
+
+    /** A block that stands in the line like a letter. */
+    record Box(BlockBox box) implements InlineItem {
+    }
+
+    /** The sign in front of a list item, if it is part of the first line. */
+    record Symbol(Style style) implements InlineItem {
+    }
 }

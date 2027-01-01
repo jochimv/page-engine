@@ -15,7 +15,8 @@ final class StyleComputer {
 
     private static final Set<Property> INHERITED = Set.of(Property.COLOR, Property.FONT_SIZE, Property.FONT_WEIGHT,
             Property.FONT_STYLE, Property.LINE_HEIGHT, Property.TEXT_ALIGN, Property.TEXT_INDENT, Property.TEXT_TRANSFORM,
-            Property.LETTER_SPACING, Property.WHITE_SPACE, Property.OVERFLOW_WRAP, Property.WORD_BREAK);
+            Property.LETTER_SPACING, Property.WHITE_SPACE, Property.OVERFLOW_WRAP, Property.WORD_BREAK,
+            Property.LIST_STYLE_TYPE, Property.LIST_STYLE_POSITION);
     private static final Map<String, Integer> FONT_SIZES = Map.of("xx-small", 9, "x-small", 10, "small", 13,
             "medium", 16, "large", 18, "x-large", 24, "xx-large", 32);
     private static final Map<String, Integer> BORDER_WIDTHS = Map.of("thin", 1, "medium", 3, "thick", 5);
@@ -27,6 +28,7 @@ final class StyleComputer {
     private final Map<Property, Value> values;
     private final Style parent;
     private final Viewport viewport;
+    private final boolean isRoot;
     private final double rootFontSize;
     private final double fontSize;
     private final int color;
@@ -35,6 +37,7 @@ final class StyleComputer {
         this.values = values;
         this.parent = parent == null ? Style.INITIAL : parent;
         this.viewport = viewport;
+        isRoot = root == null;
         double remForFontSize = root == null ? Style.INITIAL.fontSize() : root.fontSize();
         fontSize = Math.min(MAX_FONT_SIZE,
                 compute(Property.FONT_SIZE, Style::fontSize, value -> fontSize(value, remForFontSize)));
@@ -54,8 +57,14 @@ final class StyleComputer {
     private Style compute() {
         int fontWeight = compute(Property.FONT_WEIGHT, Style::fontWeight, this::fontWeight);
         boolean italic = compute(Property.FONT_STYLE, Style::italic, value -> !value.isKeyword("normal"));
+        TextFont font = Style.font(fontSize, fontWeight, italic, 0);
+        LineHeight lineHeight = compute(Property.LINE_HEIGHT, Style::lineHeight, this::lineHeight);
+        Style.Display display = compute(Property.DISPLAY, Style::display, value -> keyword(value, Style.Display.class));
+        if (isRoot && display != Style.Display.NONE) {
+            display = Style.Display.BLOCK;
+        }
         return new Style(
-                compute(Property.DISPLAY, Style::display, value -> keyword(value, Style.Display.class)),
+                display,
                 new Dimensions(
                         compute(Property.WIDTH, style -> style.dimensions().width(), this::size),
                         compute(Property.MIN_WIDTH, style -> style.dimensions().minWidth(), this::size),
@@ -89,7 +98,7 @@ final class StyleComputer {
                 fontSize,
                 fontWeight,
                 italic,
-                compute(Property.LINE_HEIGHT, Style::lineHeight, this::lineHeight),
+                lineHeight,
                 new TextStyle(
                         compute(Property.TEXT_ALIGN, style -> style.text().align(),
                                 value -> keyword(value, TextStyle.Align.class)),
@@ -104,12 +113,20 @@ final class StyleComputer {
                                 value -> !value.isKeyword("normal")),
                         compute(Property.WORD_BREAK, style -> style.text().breaksAnywhere(),
                                 value -> value.isKeyword("break-all"))),
-                decorations(Style.font(fontSize, fontWeight, italic, 0)));
+                decorations(font, display == Style.Display.INLINE_BLOCK ? List.of() : parent.decorations()),
+                compute(Property.VERTICAL_ALIGN, Style::verticalAlign, value -> value instanceof Value.Keyword
+                        ? new VerticalAlign(keyword(value, VerticalAlign.Position.class), 0)
+                        : new VerticalAlign(VerticalAlign.Position.BASELINE, size(value).toPx(lineHeight.toPx(font)))),
+                new ListStyle(
+                        compute(Property.LIST_STYLE_TYPE, style -> style.listStyle().type(),
+                                value -> keyword(value, ListStyle.Type.class)),
+                        compute(Property.LIST_STYLE_POSITION, style -> style.listStyle().inside(),
+                                value -> value.isKeyword("inside"))));
     }
 
-    /** Adds the lines of this element to those of its parent, which go on here whatever this element asks for. */
-    private List<Decoration> decorations(TextFont font) {
-        List<Decoration> decorations = new ArrayList<>(parent.decorations());
+    /** Adds the lines of this element to those around it, which go on here whatever this element asks for. */
+    private List<Decoration> decorations(TextFont font, List<Decoration> fromParent) {
+        List<Decoration> decorations = new ArrayList<>(fromParent);
         if (values.get(Property.TEXT_DECORATION_LINE) instanceof Value.Keyword(String names)
                 && !Set.of("none", "initial", "inherit").contains(names)) {
             Decoration.Line line = compute(Property.TEXT_DECORATION_STYLE, style -> Decoration.Line.SOLID,

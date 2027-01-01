@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Vertical position in the line</title>
+<style>
+p { margin: 0 0 10px; background-color: #f3f3f3; font-size: 20px }
+span { background-color: #ffe599; font-size: 12px }
+.b { display: inline-block; width: 14px; height: 40px; background-color: #6aa84f }
+</style>
+<p>H<sub>2</sub>O and E = mc<sup>2</sup> and x<sup>y<sup>z</sup></sup></p>
+<p>Text <span style="vertical-align: baseline">baseline</span> <span style="vertical-align: sub">sub</span> <span style="vertical-align: super">super</span> <span style="vertical-align: middle">middle</span></p>
+<p>Text <span style="vertical-align: text-top">text-top</span> <span style="vertical-align: text-bottom">text-bottom</span> <span style="vertical-align: top">top</span> <span style="vertical-align: bottom">bottom</span></p>
+<p>Text <span style="vertical-align: 10px">10px</span> <span style="vertical-align: -10px">-10px</span> <span style="vertical-align: 50%">50%</span></p>
+<p>Box <span class="b"></span> baseline <span class="b" style="vertical-align: middle"></span> middle <span class="b" style="vertical-align: text-top"></span> text-top</p>
+<p>Box <span class="b" style="vertical-align: top"></span> top <span class="b" style="vertical-align: bottom; height: 60px"></span> bottom <span class="b" style="vertical-align: -10px"></span> -10px</p>

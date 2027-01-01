@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 import pageengine.style.Style;
 
@@ -11,6 +12,7 @@ import pageengine.style.Style;
 final class Segmenter {
 
     private final double availableWidth;
+    private final ToDoubleFunction<BlockBox> widthOfBoxes;
     private final List<Segment> segments = new ArrayList<>();
     private Segment current = new Segment();
     /** The elements around the current place, from the block inwards. */
@@ -20,17 +22,20 @@ final class Segmenter {
     private char previous;
     private char beforePrevious;
 
-    private Segmenter(Style blockStyle, double availableWidth) {
+    private Segmenter(Style blockStyle, double availableWidth, ToDoubleFunction<BlockBox> widthOfBoxes) {
         this.availableWidth = availableWidth;
+        this.widthOfBoxes = widthOfBoxes;
         openStyles.push(blockStyle);
         sharedStyle = blockStyle;
     }
 
     /**
      * @param availableWidth the width that percentages refer to
+     * @param widthOfBoxes gives the width of blocks in the line, with their margins
      */
-    static List<Segment> cut(List<InlineItem> items, Style blockStyle, double availableWidth) {
-        Segmenter segmenter = new Segmenter(blockStyle, availableWidth);
+    static List<Segment> cut(List<InlineItem> items, Style blockStyle, double availableWidth,
+            ToDoubleFunction<BlockBox> widthOfBoxes) {
+        Segmenter segmenter = new Segmenter(blockStyle, availableWidth, widthOfBoxes);
         for (InlineItem item : items) {
             segmenter.add(item);
         }
@@ -56,6 +61,18 @@ final class Segmenter {
                         ? segments.get(segments.size() - 1) : current;
                 segment.add(end(end));
             }
+            case InlineItem.Box box -> {
+                if (sharedStyle.text().whiteSpace().wraps()
+                        && LineBreaks.allowedBetween(beforePrevious, previous, LineBreaks.BOX)) {
+                    moveStartsToNewSegment();
+                }
+                current.add(new Piece.Box(box, widthOfBoxes.applyAsDouble(box.box())));
+                sharedStyle = openStyles.peek();
+                beforePrevious = previous;
+                previous = LineBreaks.BOX;
+            }
+            case InlineItem.Symbol symbol -> current.add(new Piece.Symbol(symbol, Marker.symbolSize(symbol.style())
+                    + symbol.style().fontSize() + 1));
             case InlineItem.LineBreak lineBreak -> {
                 separateStarts();
                 current.endLine();

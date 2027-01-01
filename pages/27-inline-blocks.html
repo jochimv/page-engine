@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Blocks that stand in a line</title>
+<style>
+.b { display: inline-block; background-color: #cfe2f3; border: 1px solid #3d85c6; padding: 4px; margin: 2px }
+.frame { width: 400px; background-color: #f3f3f3; margin: 0 0 8px }
+</style>
+<div class="frame">Text <span class="b">as wide as its text</span> and <span class="b" style="width: 100px">100 pixels wide, with several lines</span> on.</div>
+<div class="frame"><span class="b">one</span><span class="b">two</span> <span class="b">three</span> <span class="b">four</span> <span class="b">five</span> <span class="b">six</span> <span class="b">seven</span> <span class="b">eight</span> <span class="b">nine</span></div>
+<div class="frame"><span class="b">A long text that is too wide for the frame is broken into lines that are as wide as the frame</span></div>
+<div class="frame">Empty <span class="b" style="width: 20px; height: 30px"></span> boxes stand on the line</div>
+<div class="frame" style="text-align: right">On the <span class="b"><div>right</div><div>in two blocks</div></span></div>
+<div class="frame" style="text-decoration: underline">A line <span class="b">does not go</span> into the box</div>
+<div class="frame"><span class="b">A box <span class="b">in a box</span></span></div>
+<div class="frame"><span class="b" style="width: 50%">Half of the width</span></div>

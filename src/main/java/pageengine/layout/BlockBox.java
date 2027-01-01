@@ -16,10 +16,97 @@ public final class BlockBox implements Content {
     private double y = Double.NaN;
     private double width;
     private double height;
+    private double marginBottom;
+    private final Marker marker;
+    private Fragment placedMarker;
+    private PreferredWidth preferredWidth;
 
-    BlockBox(Element element, Style style) {
+    /** @param marker what stands outside of the box in front of its first line, or null */
+    BlockBox(Element element, Style style, Marker marker) {
         this.element = element;
         this.style = style;
+        this.marker = marker;
+    }
+
+    /** Places the marker next to the first line, if there is one. */
+    void placeMarker(double contentLeft) {
+        Line first = firstLine();
+        if (marker != null && first != null) {
+            placedMarker = marker.placedBefore(contentLeft, first.baseline());
+        }
+    }
+
+    private Line firstLine() {
+        for (Content content : contents) {
+            Line line = switch (content) {
+                case BlockBox child -> child.firstLine();
+                case Paragraph paragraph -> paragraph.lines().isEmpty() ? null : paragraph.lines().get(0);
+            };
+            if (line != null) {
+                return line;
+            }
+        }
+        return null;
+    }
+
+    /** The last line in the box, or null. */
+    Line lastLine() {
+        for (int i = contents.size() - 1; i >= 0; i--) {
+            Line line = switch (contents.get(i)) {
+                case BlockBox child -> child.lastLine();
+                case Paragraph paragraph ->
+                        paragraph.lines().isEmpty() ? null : paragraph.lines().get(paragraph.lines().size() - 1);
+            };
+            if (line != null) {
+                return line;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The distance from the upper end of the top margin to the baseline of a box that stands in a line: the baseline of its
+     * last line or, without any line, the lower end of the bottom margin. The box has to be laid out at the position zero.
+     */
+    double baseline() {
+        Line last = lastLine();
+        return last == null ? outerHeight() : last.baseline();
+    }
+
+    /** The height with the margins of a box that is laid out at the position zero. */
+    double outerHeight() {
+        return y + height + marginBottom;
+    }
+
+    void setMarginBottom(double newMargin) {
+        marginBottom = newMargin;
+    }
+
+    /** How much room the content needs. */
+    PreferredWidth preferredWidth() {
+        if (preferredWidth == null) {
+            preferredWidth = PreferredWidth.ofContent(this);
+        }
+        return preferredWidth;
+    }
+
+    void moveBy(double dx, double dy) {
+        x += dx;
+        y += dy;
+        if (placedMarker != null) {
+            placedMarker = placedMarker.movedBy(dx, dy);
+        }
+        for (Content content : contents) {
+            switch (content) {
+                case BlockBox child -> child.moveBy(dx, dy);
+                case Paragraph paragraph -> paragraph.moveBy(dx, dy);
+            }
+        }
+    }
+
+    /** What stands in front of a list item, or null. */
+    public Fragment marker() {
+        return placedMarker;
     }
 
     void add(Content content) {

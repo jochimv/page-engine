@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Lists</title>
+<style>
+ul, ol { margin: 0 0 8px }
+.inside { list-style-position: inside }
+</style>
+<ul><li>A disc<ul><li>A circle<ul><li>A square</ul></ul><li>A disc again</ul>
+<ol><li>One<li>Two<ol><li>One of another list</ol><li>Three</ol>
+<ol start="9"><li>Nine<li>Ten<li value="20">Twenty<li>Twenty-one</ol>
+<ol style="list-style-type: lower-alpha"><li>a<li>b</ol>
+<ol style="list-style-type: upper-roman" start="3"><li>III<li>IV<li>V</ol>
+<ul style="list-style: none"><li>No marker at all</ul>
+<ul class="inside"><li>The disc is part of the text, so that the second line starts below it. This needs quite a few more words, which do not say anything that is new or important.</ul>
+<ol class="inside"><li>A number in the text</ol>
+<ul style="font-size: 30px; color: teal"><li>Large and teal</ul>
+<ul><li><p>A paragraph in the item</p><li><li>The item before this one is empty</ul>
+<div style="display: list-item; margin-left: 40px">Any element can be an item</div>

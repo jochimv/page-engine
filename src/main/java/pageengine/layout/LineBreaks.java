@@ -3,6 +3,9 @@ package pageengine.layout;
 /** Decides where a line may end: at spaces, and at some signs between words. */
 final class LineBreaks {
 
+    /** Stands for a block in the line. */
+    static final char BOX = '\uFFFC';
+
     private static final char ZERO_WIDTH_SPACE = '\u200B';
     private static final char EM_DASH = '\u2014';
     /** A line may end after the hyphens, the dashes, the question mark and the ellipsis. */
@@ -34,6 +37,12 @@ final class LineBreaks {
         }
         if (previous == ' ' || previous == ZERO_WIDTH_SPACE) {
             return true;
+        }
+        if (next == BOX) {
+            return OPENING.indexOf(previous) < 0 && previous != '\u00A0';
+        }
+        if (previous == BOX) {
+            return CLOSING.indexOf(next) < 0;
         }
         if (next == EM_DASH) {
             return previous != EM_DASH && OPENING.indexOf(previous) < 0;

@@ -72,7 +72,7 @@ final class Segment {
             if (piece instanceof Piece.Text text) {
                 double spaces = text.width() - text.withoutSpaceAtEnd().width();
                 upToSpace = spaces > 0 ? width - spaces : Double.NaN;
-            } else if (piece instanceof Piece.Tab) {
+            } else if (piece.isAtom()) {
                 upToSpace = Double.NaN;
             }
         }

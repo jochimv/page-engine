@@ -18,6 +18,8 @@ import pageengine.html.Node;
 import pageengine.layout.BlockBox;
 import pageengine.layout.BlockLayout;
 import pageengine.layout.Content;
+import pageengine.layout.Fragment;
+import pageengine.layout.Paragraph;
 import pageengine.paint.Painter;
 import pageengine.paint.PngFile;
 
@@ -123,8 +125,13 @@ public final class Comparison {
     private static void collectBlocks(BlockBox box, Map<Element, BlockBox> blocks) {
         blocks.put(box.element(), box);
         for (Content content : box.contents()) {
-            if (content instanceof BlockBox child) {
-                collectBlocks(child, blocks);
+            switch (content) {
+                case BlockBox child -> collectBlocks(child, blocks);
+                case Paragraph paragraph -> paragraph.lines().forEach(line -> line.fragments().forEach(fragment -> {
+                    if (fragment instanceof Fragment.Box(BlockBox child)) {
+                        collectBlocks(child, blocks);
+                    }
+                }));
             }
         }
     }

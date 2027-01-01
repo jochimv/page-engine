@@ -24,10 +24,12 @@ public record Style(
         boolean italic,
         LineHeight lineHeight,
         TextStyle text,
-        List<Decoration> decorations) {
+        List<Decoration> decorations,
+        VerticalAlign verticalAlign,
+        ListStyle listStyle) {
 
     public enum Display {
-        BLOCK, INLINE, NONE
+        BLOCK, INLINE, INLINE_BLOCK, LIST_ITEM, NONE
     }
 
 
@@ -38,7 +40,13 @@ public record Style(
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),
-            0, null, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of());
+            0, null, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of(),
+            VerticalAlign.INITIAL, ListStyle.INITIAL);
+
+    /** The height of a line with text in this style, in pixels. */
+    public double lineHeightInPx() {
+        return lineHeight.toPx(font());
+    }
 
     public TextFont font() {
         return font(fontSize, fontWeight, italic, text.letterSpacing());

@@ -17,6 +17,11 @@ public record TextFont(FontFace face, double size, double letterSpacing) {
         return face.descent(size);
     }
 
+    /** The height of small letters such as the "x". */
+    public double xHeight() {
+        return face.xHeight() * scale();
+    }
+
     /** The height of a line if the page does not say anything else. */
     public int lineHeight() {
         return face.lineHeight(size);

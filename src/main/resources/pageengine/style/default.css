@@ -1,6 +1,7 @@
 address, article, aside, blockquote, body, center, dd, details, dialog, dir, div, dl, dt, fieldset, figcaption, figure,
-footer, form, h1, h2, h3, h4, h5, h6, header, hgroup, hr, html, legend, li, main, menu, nav, ol, p, pre, search, section,
+footer, form, h1, h2, h3, h4, h5, h6, header, hgroup, hr, html, legend, main, menu, nav, ol, p, pre, search, section,
 summary, ul { display: block }
+li { display: list-item }
 
 /* Tables and their rows are not laid out as tables, but their text should not run together. */
 caption, table, tbody, tfoot, thead, tr { display: block }
@@ -13,6 +14,10 @@ dd { margin-left: 40px }
 dir, dl, menu, ol, p, pre, ul { margin: 1em 0 }
 dir, menu, ol, ul { padding-left: 40px }
 ol ol, ol ul, ul ol, ul ul { margin-top: 0; margin-bottom: 0 }
+ol { list-style-type: decimal }
+dir, menu, ul { list-style-type: disc }
+ol ul, ul ul { list-style-type: circle }
+ol ol ul, ol ul ul, ul ol ul, ul ul ul { list-style-type: square }
 center { text-align: center }
 
 h1, h2, h3, h4, h5, h6 { font-weight: bold }
@@ -28,6 +33,8 @@ b, strong { font-weight: bolder }
 th { font-weight: bold }
 big { font-size: larger }
 small, sub, sup { font-size: smaller }
+sub { vertical-align: sub }
+sup { vertical-align: super }
 mark { background-color: yellow; color: black }
 
 hr { margin: 0.5em auto; border: 1px solid; border-color: #9a9a9a #eeeeee #eeeeee #9a9a9a; color: gray }

@@ -5,6 +5,7 @@ import java.util.List;
 import pageengine.html.Element;
 import pageengine.html.Node;
 import pageengine.html.Text;
+import pageengine.style.ListStyle;
 import pageengine.style.Style;
 import pageengine.style.StyleResolver;
 import pageengine.style.TextStyle;
@@ -20,6 +21,7 @@ final class BoxTreeBuilder {
     private static final char SOFT_HYPHEN = '\u00AD';
 
     private final StyleResolver styles;
+    private final ListCounter listCounter = new ListCounter();
 
     private BoxTreeBuilder(StyleResolver styles) {
         this.styles = styles;
@@ -36,10 +38,22 @@ final class BoxTreeBuilder {
     }
 
     private BlockBox buildBlock(Element element, Style style) {
-        BlockBox block = new BlockBox(element, style);
+        Marker marker = null;
+        if (style.display() == Style.Display.LIST_ITEM) {
+            int number = listCounter.nextNumber(element);
+            marker = style.listStyle().type() == ListStyle.Type.NONE ? null : new Marker(style, number);
+        }
+        boolean inside = marker != null && style.listStyle().inside();
+        BlockBox block = new BlockBox(element, style, inside ? null : marker);
         ContentBuilder content = new ContentBuilder(block);
+        if (inside) {
+            content.items.add(marker.asItem());
+        }
         content.addChildren(element, style);
         content.finishParagraph();
+        if (marker != null && block.contents().isEmpty()) {
+            block.add(new Paragraph(List.of(), true));
+        }
         return block;
     }
 
@@ -58,11 +72,18 @@ final class BoxTreeBuilder {
         }
 
         void addChildren(Element parent, Style parentStyle) {
+            boolean isList = ListCounter.isList(parent);
+            if (isList) {
+                listCounter.startList(parent);
+            }
             for (Node child : parent.children()) {
                 switch (child) {
                     case Text text -> addText(text.content(), parentStyle);
                     case Element element -> addElement(element, styles.resolve(element, parentStyle));
                 }
+            }
+            if (isList) {
+                listCounter.endList();
             }
         }
 
@@ -70,7 +91,12 @@ final class BoxTreeBuilder {
             switch (style.display()) {
                 case NONE -> {
                 }
-                case BLOCK -> addBlock(buildBlock(element, style));
+                case BLOCK, LIST_ITEM -> addBlock(buildBlock(element, style));
+                case INLINE_BLOCK -> {
+                    items.add(new InlineItem.Box(buildBlock(element, style)));
+                    afterSpace = false;
+                    transformer.startNewWord();
+                }
                 case INLINE -> {
                     if (element.name().equals("br")) {
                         addLineBreak();
@@ -156,7 +182,7 @@ final class BoxTreeBuilder {
         void finishParagraph() {
             removeSpaceAtEnd();
             if (!items.isEmpty()) {
-                block.add(new Paragraph(items));
+                block.add(new Paragraph(items, false));
             }
             items = new ArrayList<>();
             afterSpace = true;

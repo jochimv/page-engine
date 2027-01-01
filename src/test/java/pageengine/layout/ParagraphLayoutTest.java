@@ -220,6 +220,37 @@ class ParagraphLayoutTest {
     }
 
     @Test
+    void movesElementsUpAndDown() {
+        // The font is 20.48 pixels large, and goes 19 pixels up and 4 down. The line without the element is 24 pixels high.
+        assertEquals(List.of(19.0, 19 + 20.48 / 5 + 1), baselines("vertical-align:sub"));
+        assertEquals(List.of(19 + 20.48 / 3 + 1, 19.0), baselines("vertical-align:super"));
+        assertEquals(List.of(29.0, 19.0), baselines("vertical-align:10px"));
+        // In a line of 20 pixels, the letters are 2 pixels higher.
+        assertEquals(List.of(27.0, 17.0), baselines("vertical-align:50%;line-height:20px"));
+        String small = "font-size:10.24px;line-height:12px;vertical-align:";
+        // The small font goes 9 pixels up and 2 down, and half a pixel more in its line.
+        assertEquals(List.of(19.0, 9.0), baselines(small + "text-top"));
+        assertEquals(List.of(19.0, 19 + 4 - 3.0), baselines(small + "text-bottom"));
+        assertEquals(List.of(19.0, 9.0), baselines(small + "top"));
+        assertEquals(List.of(19.0, 24 - 3.0), baselines(small + "bottom"));
+        assertEquals(List.of(19.0, 19 - 10.82 / 2 + 3), baselines(small + "middle"));
+    }
+
+    private static List<Double> baselines(String css) {
+        return lines(300, "", "a<b style='" + css + "'>a</b>").get(0).fragments().stream()
+                .filter(Fragment.Text.class::isInstance).map(text -> ((Fragment.Text) text).baseline()).toList();
+    }
+
+    @Test
+    void breaksLinesAroundBlocks() {
+        String box = "<b style='display:inline-block;width:20px'></b>";
+        assertLines(30, "a" + box + "a", "a", "", "a");
+        assertLines(40, "a" + box + "a", "a", "a");
+        assertLines(0, "(" + box + ")", "(|)");
+        assertLines(30, "a&nbsp;" + box, "a\u00a0");
+    }
+
+    @Test
     void changesLetters() {
         assertStyledLines(500, "text-transform:uppercase", "stra\u00dfe", "STRASSE");
         assertStyledLines(500, "text-transform:lowercase", "A <b style='text-transform:none'>B</b>", "a |B");

@@ -57,9 +57,9 @@ class MainTest {
                   block body#top.a.b at 8,8 size 284x24
                     block p at 8,8 size 284x24
                       line at 8,8 size 28.47x24
-                        text "a " at 8,8 size 17.08x24
+                        text "a " at 8,8 size 17.08x23
                         inline b at 25.08,8 size 11.39x23
-                        text "\u00e9" at 25.08,8 size 11.39x24
+                        text "\u00e9" at 25.08,8 size 11.39x23
                 """, out.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
     }
 

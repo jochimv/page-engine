@@ -1,6 +1,7 @@
 package pageengine;
 
 import java.util.Locale;
+import pageengine.font.TextFont;
 import pageengine.html.Element;
 import pageengine.layout.BlockBox;
 import pageengine.layout.Content;
@@ -27,6 +28,9 @@ final class BoxPrinter {
 
     private void printBlock(BlockBox box, int depth) {
         print(depth, "block " + describe(box.element()), box.x(), box.y(), box.width(), box.height());
+        if (box.marker() != null) {
+            printFragment(box.marker(), depth + 1);
+        }
         for (Content content : box.contents()) {
             switch (content) {
                 case BlockBox child -> printBlock(child, depth + 1);
@@ -37,13 +41,21 @@ final class BoxPrinter {
 
     private void printLine(Line line, int depth) {
         print(depth, "line", line.x(), line.y(), line.width(), line.height());
-        for (Fragment fragment : line.fragments()) {
-            switch (fragment) {
-                case Fragment.Inline inline -> print(depth + 1, "inline " + describe(inline.element()),
-                        inline.x(), inline.y(), inline.width(), inline.height());
-                case Fragment.Text text -> print(depth + 1, "text \"" + text.text() + "\"",
-                        text.x(), line.y(), text.width(), line.height());
+        line.fragments().forEach(fragment -> printFragment(fragment, depth + 1));
+    }
+
+    private void printFragment(Fragment fragment, int depth) {
+        switch (fragment) {
+            case Fragment.Inline inline -> print(depth, "inline " + describe(inline.element()),
+                    inline.x(), inline.y(), inline.width(), inline.height());
+            case Fragment.Text text -> {
+                TextFont font = text.style().font();
+                print(depth, "text \"" + text.text() + "\"", text.x(), text.baseline() - font.ascent(), text.width(),
+                        font.ascent() + font.descent());
             }
+            case Fragment.Box(BlockBox box) -> printBlock(box, depth);
+            case Fragment.Symbol symbol -> print(depth, symbol.type().name().toLowerCase(Locale.ROOT),
+                    symbol.x(), symbol.y(), symbol.size(), symbol.size());
         }
     }
 

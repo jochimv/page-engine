@@ -145,6 +145,46 @@ class BlockLayoutTest {
                 "<b><i><div id=a style='height:10px'></div></i><div id=b style='height:5px'></div></b>");
     }
 
+    @Test
+    void makesBlocksInLinesAsWideAsTheirContent() {
+        // Without a font size, the lines are only as high as the blocks in them.
+        String inLine = "<body style='font-size:0'><div id=%s style='display:inline-block;%s'>%s</div>";
+        String fixed = "<div style='width:30px;height:10px'></div>";
+        assertBoxes("a 5,0 34x10", inLine.formatted("a", "margin-left:5px;padding:0 2px", fixed));
+        assertBoxes("a 0,0 60x10, b 0,0 30x10", inLine.formatted("a", "", inLine.formatted("b", "", fixed) + fixed
+                .replace("width", "display:inline-block;width")));
+        assertBoxes("a 0,0 200x10", inLine.formatted("a", "width:50%", fixed));
+        assertBoxes("a 0,0 400x10", inLine.formatted("a", "", fixed + "<p style='margin:0;width:500px;max-width:400px'></p>"));
+        assertBoxes("a 0,0 50x10", inLine.formatted("a", "min-width:50px", fixed));
+    }
+
+    @Test
+    void breaksLinesInBlocksInLinesOnlyIfNecessary() {
+        // At this font size, "aa aa" is 51.25 pixels wide, and a line 24 pixels high.
+        String page = "<div style='width:%dpx;font-size:20.48px'><div id=a style='display:inline-block'>aa aa</div></div>";
+        assertBoxes("a 0,0 51x24", page.formatted(60));
+        assertBoxes("a 0,0 50x48", page.formatted(50));
+        assertBoxes("a 0,0 23x48", page.formatted(10));
+    }
+
+    @Test
+    void standsBlocksInLinesOnTheBaseline() {
+        String page = "<div style='font-size:20.48px'><div style='display:inline-block;height:30px;width:1px'></div>"
+                + "<div id=a style='display:inline-block;height:40px;margin-bottom:%s'>%s</div>"
+                + "<div id=b style='display:inline-block;height:5px;width:5px;vertical-align:%s'></div></div>";
+        // Without text the lower margin edge is on the baseline, and otherwise the text is.
+        assertBoxes("a 1,0 0x40, b 1,40 5x5", page.formatted("5px", "", "baseline"));
+        assertBoxes("a 1,11 11x40, b 12,25 5x5", page.formatted("0", "a", "baseline"));
+        assertBoxes("a 1,11 11x40, b 12,0 5x5", page.formatted("0", "a", "top"));
+        assertBoxes("a 1,11 11x40, b 12,46 5x5", page.formatted("0", "a", "bottom"));
+    }
+
+    @Test
+    void givesEmptyListItemsALine() {
+        assertBoxes("a 0,0 400x24, b 0,24 400x0", "<li id=a style='font-size:20.48px'></li>"
+                + "<li id=b style='list-style-type:none'></li>");
+    }
+
     private static void assertBoxes(String expected, String page) {
         StringJoiner boxes = new StringJoiner(", ");
         write(BlockLayout.layOut(HtmlParser.parse("<style>body { margin: 0 }</style>" + page), 400), boxes);
@@ -156,8 +196,13 @@ class BlockLayoutTest {
             boxes.add("%s %.0f,%.0f %.0fx%.0f".formatted(box.element().id(), box.x(), box.y(), box.width(), box.height()));
         }
         for (Content content : box.contents()) {
-            if (content instanceof BlockBox child) {
-                write(child, boxes);
+            switch (content) {
+                case BlockBox child -> write(child, boxes);
+                case Paragraph paragraph -> paragraph.lines().forEach(line -> line.fragments().forEach(fragment -> {
+                    if (fragment instanceof Fragment.Box(BlockBox child)) {
+                        write(child, boxes);
+                    }
+                }));
             }
         }
     }

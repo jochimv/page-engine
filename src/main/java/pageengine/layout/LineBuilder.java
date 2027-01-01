@@ -1,9 +1,9 @@
 package pageengine.layout;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import pageengine.font.TextFont;
-import pageengine.style.LineHeight;
 import pageengine.style.Style;
 
 /** Places the pieces of one line next to each other and on a common baseline. */
@@ -19,12 +19,14 @@ final class LineBuilder {
     /** The fragments of the open elements: where they are in the list, and where they start. */
     private final List<OpenFragment> openFragments = new ArrayList<>();
     private double x;
-    private double baseline;
+    private final Baselines baselines;
+    /** Where the elements and boxes of the line are, in their order. */
+    private final Deque<Baselines.Place> places = new ArrayDeque<>();
     private double extraPerSpace;
     /** The width of kept spaces at the end, which do not count when the line is aligned. */
     private double hangingWidth;
 
-    private record OpenFragment(int index, double x, boolean start) {
+    private record OpenFragment(int index, double x, Baselines.Place place, boolean start) {
     }
 
     /**
@@ -33,6 +35,7 @@ final class LineBuilder {
      */
     LineBuilder(Style blockStyle, double availableWidth, List<InlineItem.Start> openElements, List<Segment> segments) {
         this.blockStyle = blockStyle;
+        baselines = new Baselines(blockStyle);
         this.availableWidth = availableWidth;
         this.openElements = openElements;
         pieces = joinTexts(segments);
@@ -56,7 +59,7 @@ final class LineBuilder {
     }
 
     private void removeSpaceAtEnd() {
-        for (int i = pieces.size() - 1; i >= 0; i--) {
+        for (int i = pieces.size() - 1; i >= 0 && !pieces.get(i).isAtom(); i--) {
             if (pieces.get(i) instanceof Piece.Text text) {
                 if (text.keepsSpaces()) {
                     hangingWidth = text.width() - text.withoutSpaceAtEnd().width();
@@ -86,14 +89,15 @@ final class LineBuilder {
                 yield 0;
             }
         };
-        double height = placeBaseline(top);
+        findBaselines(top);
         x = left + indent;
         openElements.forEach(element -> openFragment(false));
         pieces.forEach(this::place);
         while (!openFragments.isEmpty()) {
             closeFragment(openElements.get(openFragments.size() - 1), false);
         }
-        return new Line(left + indent, top, width, height, List.copyOf(fragments));
+        return new Line(left + indent, top, width, baselines.height(), baselines.blockPlace().baseline(),
+                List.copyOf(fragments));
     }
 
     private static long countSpaces(Piece piece) {
@@ -104,32 +108,41 @@ final class LineBuilder {
         return text.chars().filter(c -> c == ' ' || c == NO_BREAK_SPACE).count();
     }
 
-    /** Makes the line high enough for the block and all its inline elements, and returns its height. */
-    private double placeBaseline(double top) {
+    /** Finds the baselines of everything in the line, in the order in which it will be placed. */
+    private void findBaselines(double top) {
         List<Style> styles = new ArrayList<>(List.of(blockStyle));
-        openElements.forEach(element -> styles.add(element.style()));
+        List<Baselines.Place> open = new ArrayList<>(List.of(baselines.blockPlace()));
+        for (InlineItem.Start element : openElements) {
+            open.add(addPlace(baselines.add(element.style(), styles.get(styles.size() - 1), open.get(open.size() - 1))));
+            styles.add(element.style());
+        }
         for (Piece piece : pieces) {
-            if (piece instanceof Piece.Start start) {
-                styles.add(start.item().style());
+            Style parentStyle = styles.get(styles.size() - 1);
+            Baselines.Place parent = open.get(open.size() - 1);
+            switch (piece) {
+                case Piece.Start start -> {
+                    open.add(addPlace(baselines.add(start.item().style(), parentStyle, parent)));
+                    styles.add(start.item().style());
+                }
+                case Piece.End end -> {
+                    open.remove(open.size() - 1);
+                    styles.remove(styles.size() - 1);
+                }
+                case Piece.Box(InlineItem.Box(BlockBox box), double width) -> {
+                    double above = box.baseline();
+                    addPlace(baselines.add(box.style().verticalAlign(), above,
+                            box.outerHeight() - above, parentStyle, parent));
+                }
+                default -> {
+                }
             }
         }
-        double above = Double.NEGATIVE_INFINITY;
-        double below = Double.NEGATIVE_INFINITY;
-        for (Style style : styles) {
-            TextFont font = style.font();
-            int ascent = font.ascent();
-            int descent = font.descent();
-            double lineHeight = switch (style.lineHeight()) {
-                case LineHeight.Normal normal -> font.lineHeight();
-                case LineHeight.Factor factor -> factor.factor() * style.fontSize();
-                case LineHeight.Px px -> px.amount();
-            };
-            double styleAbove = ascent + Math.floor((lineHeight - ascent - descent) / 2);
-            above = Math.max(above, styleAbove);
-            below = Math.max(below, lineHeight - styleAbove);
-        }
-        baseline = top + above;
-        return above + below;
+        baselines.place(top);
+    }
+
+    private Baselines.Place addPlace(Baselines.Place place) {
+        places.add(place);
+        return place;
     }
 
     private void place(Piece piece) {
@@ -148,19 +161,33 @@ final class LineBuilder {
                 x += margin;
             }
             case Piece.Tab tab -> x += tab.width();
+            case Piece.Box(InlineItem.Box(BlockBox box), double width) -> {
+                box.moveBy(x, places.pop().baseline() - box.baseline());
+                fragments.add(new Fragment.Box(box));
+                x += width;
+            }
+            case Piece.Symbol(InlineItem.Symbol(Style style), double width) -> {
+                fragments.add(Marker.symbol(style, x, baseline()));
+                x += width;
+            }
             case Piece.Text text -> {
                 String characters = text.item().text().substring(text.from(), text.to());
                 double width = text.width() + extraPerSpace * countSpaces(characters);
                 if (!characters.isEmpty()) {
-                    fragments.add(new Fragment.Text(characters, text.item().style(), x, baseline, width, extraPerSpace));
+                    fragments.add(new Fragment.Text(characters, text.item().style(), x, baseline(), width, extraPerSpace));
                 }
                 x += width;
             }
         }
     }
 
+    /** The baseline of the innermost open element. */
+    private double baseline() {
+        return (openFragments.isEmpty() ? baselines.blockPlace() : openFragments.get(openFragments.size() - 1).place()).baseline();
+    }
+
     private void openFragment(boolean start) {
-        openFragments.add(new OpenFragment(fragments.size(), x, start));
+        openFragments.add(new OpenFragment(fragments.size(), x, places.pop(), start));
         fragments.add(null);
     }
 
@@ -171,7 +198,7 @@ final class LineBuilder {
                 + style.padding().top().toPx(availableWidth);
         double below = style.font().descent() + style.border().bottom().width()
                 + style.padding().bottom().toPx(availableWidth);
-        fragments.set(open.index(), new Fragment.Inline(item.element(), style, open.x(), baseline - above,
+        fragments.set(open.index(), new Fragment.Inline(item.element(), style, open.x(), open.place().baseline() - above,
                 x - open.x(), above + below, open.start(), end));
     }
 }

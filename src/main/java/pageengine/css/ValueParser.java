@@ -30,7 +30,7 @@ final class ValueParser {
     /** @param component the tokens of one value: a single token, or a function up to its closing bracket */
     static Value parse(Property property, List<CssToken> component) {
         return switch (property) {
-            case DISPLAY -> keyword(component, Set.of("block", "inline", "none"));
+            case DISPLAY -> keyword(component, Set.of("block", "inline", "inline-block", "list-item", "none"));
             case BOX_SIZING -> keyword(component, Set.of("content-box", "border-box"));
             case MAX_WIDTH, MAX_HEIGHT -> firstOf(keyword(component, Set.of("none")), notNegative(size(component)));
             case WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT -> firstOf(keyword(component, Set.of("auto")), notNegative(size(component)));
@@ -58,6 +58,11 @@ final class ValueParser {
             case WHITE_SPACE -> keyword(component, Set.of("normal", "nowrap", "pre", "pre-wrap", "pre-line"));
             case OVERFLOW_WRAP -> keyword(component, Set.of("normal", "break-word", "anywhere"));
             case WORD_BREAK -> keyword(component, Set.of("normal", "break-all", "break-word"));
+            case VERTICAL_ALIGN -> firstOf(size(component), keyword(component, Set.of("baseline", "sub", "super", "middle",
+                    "text-top", "text-bottom", "top", "bottom")));
+            case LIST_STYLE_TYPE -> keyword(component, Set.of("none", "disc", "circle", "square", "decimal", "lower-alpha",
+                    "upper-alpha", "lower-latin", "upper-latin", "lower-roman", "upper-roman"));
+            case LIST_STYLE_POSITION -> keyword(component, Set.of("inside", "outside"));
             case TEXT_DECORATION_LINE -> keyword(component, Set.of("none", "underline", "overline", "line-through"));
             case TEXT_DECORATION_STYLE -> keyword(component, Set.of("solid", "double", "dotted", "dashed"));
         };

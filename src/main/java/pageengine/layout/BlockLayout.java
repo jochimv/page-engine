@@ -12,7 +12,6 @@ public final class BlockLayout {
     /** What a percentage height of the root element refers to. */
     public static final int VIEWPORT_HEIGHT = 600;
 
-
     private final VerticalFlow flow = new VerticalFlow();
 
     private BlockLayout() {
@@ -27,8 +26,16 @@ public final class BlockLayout {
         return root;
     }
 
+    /** Lays out a block that stands in a line, at the position zero, and returns its width with the margins. */
+    private static double layOutInLine(BlockBox box, double availableWidth, double availableHeight) {
+        Sides<Size> margin = box.style().margin();
+        new BlockLayout().layOutBlock(box, null, 0, availableWidth, availableHeight);
+        box.setMarginBottom(margin.bottom().toPx(availableWidth));
+        return box.x() + box.width() + margin.right().toPx(availableWidth);
+    }
+
     /**
-     * @param parent null for the root, whose margins do not collapse with those inside
+     * @param parent null for the root and for blocks in a line, whose margins do not collapse with those inside
      * @param availableHeight the height that percentages refer to, or NaN if it depends on the content
      */
     private void layOutBlock(BlockBox box, BlockBox parent, double left, double availableWidth, double availableHeight) {
@@ -50,9 +57,11 @@ public final class BlockLayout {
         for (Content content : box.contents()) {
             switch (content) {
                 case BlockBox child -> layOutBlock(child, box, box.x() + leftEdge, contentWidth, givenHeight);
-                case Paragraph paragraph -> layOutParagraph(box, paragraph, box.x() + leftEdge, contentWidth);
+                case Paragraph paragraph ->
+                        layOutParagraph(box, paragraph, box.x() + leftEdge, contentWidth, givenHeight);
             }
         }
+        box.placeMarker(box.x() + leftEdge);
         placeBottom(box, parent, topEdge, heights, bottomEdge);
         flow.addMargin(style.margin().bottom().toPx(availableWidth));
     }
@@ -79,9 +88,10 @@ public final class BlockLayout {
         }
     }
 
-    private void layOutParagraph(BlockBox block, Paragraph paragraph, double left, double width) {
+    private void layOutParagraph(BlockBox block, Paragraph paragraph, double left, double width, double availableHeight) {
         boolean first = block.contents().get(0) == paragraph;
-        ParagraphLayout layout = new ParagraphLayout(paragraph, block.style(), left, width, first);
+        ParagraphLayout layout = new ParagraphLayout(paragraph, block.style(), left, width, first,
+                box -> layOutInLine(box, width, availableHeight));
         if (layout.isVisible()) {
             paragraph.setLines(layout.layOut(flow.applyMargins()));
             Line last = paragraph.lines().get(paragraph.lines().size() - 1);
@@ -94,12 +104,17 @@ public final class BlockLayout {
         Style style = box.style();
         Size marginLeft = style.margin().left();
         Size marginRight = style.margin().right();
+        boolean inLine = style.display() == Style.Display.INLINE_BLOCK;
         double x = marginLeft.toPx(availableWidth);
         double margins = x + marginRight.toPx(availableWidth);
         Limits widths = Limits.ofWidth(style.dimensions(), availableWidth, edges);
         double wholeWidth = Math.max(0, availableWidth - margins - edges);
+        if (inLine && !widths.isGiven()) {
+            PreferredWidth preferred = box.preferredWidth();
+            wholeWidth = Math.min(Math.max(preferred.min(), wholeWidth), preferred.max());
+        }
         double contentWidth = widths.isGiven() ? widths.given() : widths.apply(wholeWidth);
-        if (widths.isGiven() || contentWidth != wholeWidth) {
+        if (!inLine && (widths.isGiven() || contentWidth != wholeWidth)) {
             double free = Math.max(0, availableWidth - margins - edges - contentWidth);
             if (marginLeft == Size.AUTO) {
                 x = marginRight == Size.AUTO ? free / 2 : free;
