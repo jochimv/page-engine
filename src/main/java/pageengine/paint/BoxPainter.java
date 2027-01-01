@@ -110,8 +110,8 @@ final class BoxPainter {
         };
         double dash = dots ? thickness : thickness * (thickness < 3 ? 3 : 2);
         double wantedGap = dots ? thickness : thickness < 3 ? dash * 2 / 3 : dash / 2;
-        double gaps = Math.max(1, Math.round((length - dash) / (dash + wantedGap)));
-        double step = (length - dash) / gaps;
+        double gaps = length <= dash ? 0 : Math.max(1, Math.round((length - dash) / (dash + wantedGap)));
+        double step = gaps == 0 ? dash : (length - dash) / gaps;
 
         Shape clip = graphics.getClip();
         graphics.clip(strip(side, box, border, 0, 1));
