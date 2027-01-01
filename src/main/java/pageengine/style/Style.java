@@ -8,7 +8,7 @@ import pageengine.font.TextFont;
 /**
  * The values of all properties for one element.
  *
- * @param color red, green and blue as in {@code 0xRRGGBB}
+ * @param color transparency, red, green and blue as in {@code 0xTTRRGGBB}, so that an opaque color starts with 0
  * @param backgroundColor the same, or null if there is no background
  * @param content the text that replaces the content of a pseudo-element, or null if there is none
  * @param decorations those of the element itself after those of the elements around it

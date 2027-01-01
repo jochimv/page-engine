@@ -1,6 +1,5 @@
 package pageengine.paint;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.geom.Path2D;
@@ -31,7 +30,7 @@ final class BoxPainter {
             return;
         }
         if (background != null) {
-            graphics.setColor(new Color(background));
+            graphics.setColor(Colors.of(background));
             graphics.fill(box.createIntersection(picture));
         }
         paintSide(Side.TOP, border.top(), box, border);
@@ -44,7 +43,7 @@ final class BoxPainter {
         if (line.width() == 0 || line.color() == null) {
             return;
         }
-        graphics.setColor(new Color(line.color()));
+        graphics.setColor(Colors.of(line.color()));
         switch (line.line()) {
             case DOUBLE -> {
                 double third = Math.max(1, Math.round(line.width() / 3.0)) / (double) line.width();

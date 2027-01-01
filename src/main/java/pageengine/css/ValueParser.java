@@ -138,40 +138,57 @@ final class ValueParser {
         Integer rgb = switch (token.type()) {
             case IDENT -> COLORS.get(token.text().toLowerCase(Locale.ROOT));
             case ID, HASH -> hexColor(token.text());
-            case FUNCTION -> token.text().equalsIgnoreCase("rgb") ? rgbFunction(component) : null;
+            case FUNCTION -> Set.of("rgb", "rgba").contains(token.text().toLowerCase(Locale.ROOT)) ? rgbFunction(component) : null;
             default -> null;
         };
         return rgb == null ? null : new Value.Color(rgb);
     }
 
+    /** Reads three or six digits, or four or eight if the color is translucent. */
     private static Integer hexColor(String digits) {
-        if (!digits.matches("[0-9a-fA-F]{3}|[0-9a-fA-F]{6}")) {
+        if (!digits.matches("[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}")) {
             return null;
         }
-        return Integer.parseInt(digits.length() == 3 ? digits.replaceAll(".", "$0$0") : digits, 16);
+        String all = digits.length() < 6 ? digits.replaceAll(".", "$0$0") : digits;
+        int alpha = all.length() == 6 ? 255 : Integer.parseInt(all.substring(6), 16);
+        return (255 - alpha) << 24 | Integer.parseInt(all.substring(0, 6), 16);
     }
 
-    /** Reads {@code rgb(1, 2, 3)} and {@code rgb(10%, 20%, 30%)}. */
+    /** Reads {@code rgb(1, 2, 3)}, {@code rgba(10%, 20%, 30%, 0.5)} and {@code rgb(1 2 3 / 50%)}. */
     private static Integer rgbFunction(List<CssToken> component) {
         List<CssToken> parts = new ArrayList<>(component.subList(1, component.size()));
-        parts.removeIf(token -> token.is(Type.SPACE));
-        if (parts.size() == 6 && parts.get(5).isSign(")")) {
-            parts.remove(5);
+        if (!parts.isEmpty() && parts.get(parts.size() - 1).isSign(")")) {
+            parts.remove(parts.size() - 1);
         }
-        if (parts.size() != 5 || !parts.get(1).isSign(",") || !parts.get(3).isSign(",")) {
+        parts.removeIf(token -> token.is(Type.SPACE));
+        List<CssToken> numbers = parts.stream().filter(token -> !token.is(Type.SIGN)).toList();
+        String signs = parts.stream().filter(token -> token.is(Type.SIGN)).map(CssToken::text).collect(Collectors.joining());
+        boolean withCommas = signs.equals(",".repeat(Math.max(0, numbers.size() - 1))) && parts.size() > 1 && parts.get(1).isSign(",");
+        boolean withSpaces = signs.equals("/".repeat(Math.max(0, numbers.size() - 3)));
+        boolean inOrder = parts.stream().limit(withCommas ? 0 : 3).noneMatch(token -> token.is(Type.SIGN));
+        if (numbers.size() < 3 || numbers.size() > 4 || !(withCommas || withSpaces) || !inOrder) {
             return null;
         }
-        Type type = parts.get(0).type();
+        Type type = numbers.get(0).type();
         int rgb = 0;
-        for (int i = 0; i < 5; i += 2) {
-            CssToken part = parts.get(i);
+        for (CssToken part : numbers.subList(0, 3)) {
             if (part.type() != type || (type != Type.NUMBER && type != Type.PERCENTAGE)) {
                 return null;
             }
-            double amount = type == Type.NUMBER ? part.number() : part.number() * 255 / 100;
-            rgb = rgb << 8 | (int) Math.round(Math.clamp(amount, 0, 255));
+            rgb = rgb << 8 | toByte(type == Type.NUMBER ? part.number() : part.number() * 255 / 100);
+        }
+        if (numbers.size() == 4) {
+            CssToken alpha = numbers.get(3);
+            if (!alpha.is(Type.NUMBER) && !alpha.is(Type.PERCENTAGE)) {
+                return null;
+            }
+            rgb |= (255 - toByte(alpha.number() * (alpha.is(Type.NUMBER) ? 255 : 2.55))) << 24;
         }
         return rgb;
+    }
+
+    private static int toByte(double amount) {
+        return (int) Math.round(Math.clamp(amount, 0, 255));
     }
 
     private static Map<String, Integer> loadColors() {

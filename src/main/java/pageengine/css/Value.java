@@ -32,7 +32,7 @@ public sealed interface Value {
     record Number(double amount) implements Value {
     }
 
-    /** @param rgb the red, green and blue parts, as in {@code 0xRRGGBB} */
+    /** @param rgb the transparency, which is 0 for most colors, and the red, green and blue parts, as in {@code 0xTTRRGGBB} */
     record Color(int rgb) implements Value {
     }
 }

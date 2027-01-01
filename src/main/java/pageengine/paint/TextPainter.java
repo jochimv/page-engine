@@ -1,6 +1,5 @@
 package pageengine.paint;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
@@ -32,7 +31,7 @@ final class TextPainter {
         }
         List<Shape> words = outlines(text, baseline);
         paintDecorations(text, words, false);
-        graphics.setColor(new Color(text.style().color()));
+        graphics.setColor(Colors.of(text.style().color()));
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         words.forEach(graphics::fill);
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);

@@ -195,6 +195,14 @@ class PainterTest {
     }
 
     @Test
+    void mixesTranslucentColorsWithWhatIsBelow() {
+        BufferedImage image = paint("<body style='background-color:rgba(0,0,0,0.2)'>"
+                + "<div style='height:10px;border-left:5px solid rgba(255,0,0,0.5);background-color:rgba(255,0,0,0)'></div>");
+        assertColor(image, 50, 5, 0xcccccc);
+        assertColor(image, 2, 5, 0xe66666);
+    }
+
+    @Test
     void makesAPictureOfNothing() {
         assertEquals(1, paint("").getHeight());
         assertEquals(1, paint("<html style='display:none'>").getHeight());

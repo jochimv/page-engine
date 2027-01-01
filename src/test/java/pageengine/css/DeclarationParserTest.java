@@ -55,8 +55,13 @@ class DeclarationParserTest {
         assertDeclarations("color: #a0b1c2", "color #a0b1c2");
         assertDeclarations("color: rgb(1, 2,300)", "color #0102ff");
         assertDeclarations("color: RGB(100%, 50%, -5%)", "color #ff8000");
+        assertDeclarations("color: rgb(1 2 3)", "color #010203");
+        for (String color : List.of("#01020333", "rgba(1, 2, 3, 0.2)", "rgb(1,2,3,20%)", "rgb(1 2 3 / .2)", "rgba(1 2 3/20%)")) {
+            assertDeclarations("color: " + color, "color #cc010203");
+        }
         assertDeclarations("background-color: transparent", "background-color transparent");
-        for (String color : List.of("#12", "#12345", "#ggg", "rgb(1,2)", "rgb(1,2,3,4)", "rgb(1,2%,3)", "rgb(a,b,c)", "nocolor")) {
+        for (String color : List.of("rgb()", "rgb(,,)", "rgb(1,2,3,x)", "rgb(1 2,3)", "rgb(1 2 3 4)", "rgb(1/2 3 4)",
+                "#12", "#12345", "#ggg", "rgb(1,2)", "rgb(1,2,3,4,5)", "rgb(1,2%,3)", "rgb(a,b,c)", "nocolor")) {
             assertDeclarations("color: " + color, "");
         }
     }

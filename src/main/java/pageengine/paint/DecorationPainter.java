@@ -1,6 +1,5 @@
 package pageengine.paint;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.geom.Line2D;
@@ -41,7 +40,7 @@ final class DecorationPainter {
             secondLine = Math.round(exactThickness + 1) * (decoration.position() == Decoration.Position.OVERLINE ? -1 : 1);
         }
 
-        graphics.setColor(new Color(decoration.color()));
+        graphics.setColor(Colors.of(decoration.color()));
         Shape clip = graphics.getClip();
         double bandTop = Math.min(y, y + secondLine);
         double bandBottom = Math.max(y, y + secondLine) + thickness;

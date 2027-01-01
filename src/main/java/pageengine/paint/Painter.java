@@ -82,8 +82,12 @@ public final class Painter {
 
     private void paint(int width, int height) {
         Integer background = canvasBox == null ? null : canvasBox.style().backgroundColor();
-        graphics.setColor(background == null ? Color.WHITE : new Color(background));
+        graphics.setColor(Color.WHITE);
         graphics.fillRect(0, 0, width, height);
+        if (background != null) {
+            graphics.setColor(Colors.of(background));
+            graphics.fillRect(0, 0, width, height);
+        }
         if (root != null) {
             paintWithContent(root);
         }
@@ -144,7 +148,7 @@ public final class Painter {
         double x = symbol.x();
         double y = symbol.y();
         double size = symbol.size();
-        graphics.setColor(new Color(symbol.color()));
+        graphics.setColor(Colors.of(symbol.color()));
         if (symbol.type() == ListStyle.Type.SQUARE) {
             graphics.fill(new Rectangle2D.Double(Math.round(x), Math.round(y), size, size));
             return;
