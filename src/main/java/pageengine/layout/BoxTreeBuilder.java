@@ -2,6 +2,7 @@ package pageengine.layout;
 
 import java.util.ArrayList;
 import java.util.List;
+import pageengine.css.PseudoElement;
 import pageengine.html.Element;
 import pageengine.html.Node;
 import pageengine.html.Text;
@@ -72,6 +73,7 @@ final class BoxTreeBuilder {
         }
 
         void addChildren(Element parent, Style parentStyle) {
+            addGenerated(parent, PseudoElement.BEFORE, parentStyle);
             boolean isList = ListCounter.isList(parent);
             if (isList) {
                 listCounter.startList(parent);
@@ -84,6 +86,15 @@ final class BoxTreeBuilder {
             }
             if (isList) {
                 listCounter.endList();
+            }
+            addGenerated(parent, PseudoElement.AFTER, parentStyle);
+        }
+
+        /** Adds the text from a style sheet, as if it was in an element of its own. */
+        private void addGenerated(Element parent, PseudoElement position, Style parentStyle) {
+            Style style = parent.isGenerated() ? null : styles.resolve(parent, position, parentStyle);
+            if (style != null) {
+                addElement(Element.generated(position.cssName(), style.content()), style);
             }
         }
 

@@ -28,7 +28,7 @@ class RandomPagesTest {
             "</ul>", "<h1>", "</h1>", "<table>", "<tr>", "<td>", "</table>", "<style>", "</style>", "<title>", "</title>",
             "<html", "<body", "<head>", "</body>", "<div style='", "<b class=x style=\"", "<p id=y style='");
     private static final List<String> CSS_PARTS = List.of("{", "}", "(", ")", "[", "]", ";", ":", ",", ">", "*", ".x", "#y",
-            "p", "div", "b", "+", "~", ":not(", ":nth-child(", "2n", ":first-child", "[title^=", "]", "/*", "*/", "'", "\"", "\\", "\n", " ", "@media", "!important", "url(", "rgb(", "1", "-", "%",
+            "p", "div", "b", "+", "~", ":not(", ":nth-child(", "2n", ":first-child", "[title^=", "]", "::before", "{content:'x'}", "--a:", "var(--a)", "var(--b,", "calc(", " + ", " * ", "/*", "*/", "'", "\"", "\\", "\n", " ", "@media", "!important", "url(", "rgb(", "1", "-", "%",
             "em", "px", "e", "0", "99999999999", "-99999999999", "1e400", "inherit", "initial", "auto", "red", "#f00",
             "display:block;", "display:inline;", "display:none;", "width:", "height:", "margin:", "padding:", "border:",
             "border-left:", "color:", "background-color:", "font-size:", "line-height:", "text-align:", "solid ", "dashed ",
@@ -38,7 +38,7 @@ class RandomPagesTest {
             "max-height", "box-sizing", "letter-spacing", "text-indent", "white-space", "word-wrap", "text-decoration");
     private static final List<String> VALUES = List.of("0", "1px", "-1px", "0.01px", "1e30px", "-1e30px", "1e-300px", "1e400px",
             "99999999em", "-9999em", "100000%", "-100000%", "0.5em", "auto", "1e9px dashed red", "3px dotted", "1e9", "50%", "2rem",
-            "1e9vw", "border-box", "break-word", "pre", "pre-wrap", "nowrap", "underline dotted", "line-through double");
+            "1e9vw", "border-box", "calc(1e300px * 1e300)", "calc(50% - 1e9em)", "break-word", "pre", "pre-wrap", "nowrap", "underline dotted", "line-through double");
 
     private final Random random = new Random(20270101);
 

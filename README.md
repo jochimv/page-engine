@@ -34,7 +34,8 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
 - **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, `text-indent`, `text-transform`,
   `text-decoration` (line, style and color), `letter-spacing`, `white-space`, `overflow-wrap`, `word-break`.
 - **Lines and lists:** `vertical-align`, `list-style-type` (signs, numbers, letters and Roman numbers), `list-style-position`.
-- **Units:** px, pt, em, rem, vw, vh and %.
+- **Units:** px, pt, em, rem, vw, vh, % and `calc()`.
+- **More:** text from `::before` and `::after`, custom properties with `var()`.
 - **Layout:** blocks with collapsing margins, and lines of text and inline elements.
 
 Good to know:

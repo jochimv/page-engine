@@ -50,7 +50,7 @@ class SelectorTest {
 
     @Test
     void doesNotAcceptUnknownSelectors() {
-        for (String selector : List.of("", "p,", "p:hover", "p::before", "p[", "p[1]", "p[a", "p[a=]", "p[a=1]",
+        for (String selector : List.of("", "p,", "p:hover", "p::first-line", "p::before b", "p:before.x", "p:not(::before)", "p::", "p[", "p[1]", "p[a", "p[a=]", "p[a=1]",
                 "p[a==b]", "p[a!=b]", "p[a=b c]", "p +", "p + + p", "+ p", "p:not()", "p:not(a b)", "p:not(a", "p:not(:x)",
                 "p:nth-child()", "p:nth-child(x)", "p:nth-child(1.5)", "p:nth-child(n+)", "p:nth-child(1 of p)", "> p", "p >", "p > > b",
                 "#1", ". x", "p..x", "p, b:hover", "p*", "p/b")) {
@@ -69,6 +69,16 @@ class SelectorTest {
         assertEquals(specificity(".x"), specificity("[a]"));
         assertEquals(specificity("p.x"), specificity("p:nth-child(2)"));
         assertEquals(specificity("p#a"), specificity("p:not(b, .x, #a)"));
+    }
+
+    @Test
+    void readsPseudoElements() {
+        for (String selector : List.of("p::before", "p:BEFORE", "div > p::before ")) {
+            assertEquals(PseudoElement.BEFORE, parse(selector).get(0).pseudoElement(), selector);
+        }
+        assertEquals(PseudoElement.AFTER, parse("div ::after").get(0).pseudoElement());
+        assertEquals(null, parse("p").get(0).pseudoElement());
+        assertEquals(specificity("div p"), specificity("p::before"));
     }
 
     @Test

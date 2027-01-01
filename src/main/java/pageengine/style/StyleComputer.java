@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.function.Function;
 import pageengine.css.Property;
 import pageengine.css.Value;
+import pageengine.css.Variables;
 import pageengine.font.TextFont;
 
 /** Turns the winning declarations of one element into its style. */
@@ -29,11 +30,13 @@ final class StyleComputer {
     private final Style parent;
     private final Viewport viewport;
     private final boolean isRoot;
+    private final Variables variables;
     private final double rootFontSize;
     private final double fontSize;
     private final int color;
 
-    private StyleComputer(Map<Property, Value> values, Style parent, Style root, Viewport viewport) {
+    private StyleComputer(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Variables variables) {
+        this.variables = variables;
         this.values = values;
         this.parent = parent == null ? Style.INITIAL : parent;
         this.viewport = viewport;
@@ -50,8 +53,8 @@ final class StyleComputer {
      * @param parent the style of the parent element, or null for the root
      * @param root the style of the root element, or null for the root itself
      */
-    static Style compute(Map<Property, Value> values, Style parent, Style root, Viewport viewport) {
-        return new StyleComputer(values, parent, root, viewport).compute();
+    static Style compute(Map<Property, Value> values, Style parent, Style root, Viewport viewport, Variables variables) {
+        return new StyleComputer(values, parent, root, viewport, variables).compute();
     }
 
     private Style compute() {
@@ -66,12 +69,12 @@ final class StyleComputer {
         return new Style(
                 display,
                 new Dimensions(
-                        compute(Property.WIDTH, style -> style.dimensions().width(), this::size),
-                        compute(Property.MIN_WIDTH, style -> style.dimensions().minWidth(), this::size),
-                        compute(Property.MAX_WIDTH, style -> style.dimensions().maxWidth(), this::size),
-                        compute(Property.HEIGHT, style -> style.dimensions().height(), this::size),
-                        compute(Property.MIN_HEIGHT, style -> style.dimensions().minHeight(), this::size),
-                        compute(Property.MAX_HEIGHT, style -> style.dimensions().maxHeight(), this::size),
+                        compute(Property.WIDTH, style -> style.dimensions().width(), this::notNegative),
+                        compute(Property.MIN_WIDTH, style -> style.dimensions().minWidth(), this::notNegative),
+                        compute(Property.MAX_WIDTH, style -> style.dimensions().maxWidth(), this::notNegative),
+                        compute(Property.HEIGHT, style -> style.dimensions().height(), this::notNegative),
+                        compute(Property.MIN_HEIGHT, style -> style.dimensions().minHeight(), this::notNegative),
+                        compute(Property.MAX_HEIGHT, style -> style.dimensions().maxHeight(), this::notNegative),
                         compute(Property.BOX_SIZING, style -> style.dimensions().withEdges(),
                                 value -> value.isKeyword("border-box"))),
                 new Sides<>(
@@ -80,10 +83,10 @@ final class StyleComputer {
                         compute(Property.MARGIN_BOTTOM, style -> style.margin().bottom(), this::size),
                         compute(Property.MARGIN_LEFT, style -> style.margin().left(), this::size)),
                 new Sides<>(
-                        compute(Property.PADDING_TOP, style -> style.padding().top(), this::size),
-                        compute(Property.PADDING_RIGHT, style -> style.padding().right(), this::size),
-                        compute(Property.PADDING_BOTTOM, style -> style.padding().bottom(), this::size),
-                        compute(Property.PADDING_LEFT, style -> style.padding().left(), this::size)),
+                        compute(Property.PADDING_TOP, style -> style.padding().top(), this::notNegative),
+                        compute(Property.PADDING_RIGHT, style -> style.padding().right(), this::notNegative),
+                        compute(Property.PADDING_BOTTOM, style -> style.padding().bottom(), this::notNegative),
+                        compute(Property.PADDING_LEFT, style -> style.padding().left(), this::notNegative)),
                 new Sides<>(
                         border(Property.BORDER_TOP_WIDTH, Property.BORDER_TOP_STYLE, Property.BORDER_TOP_COLOR,
                                 style -> style.border().top()),
@@ -121,14 +124,16 @@ final class StyleComputer {
                         compute(Property.LIST_STYLE_TYPE, style -> style.listStyle().type(),
                                 value -> keyword(value, ListStyle.Type.class)),
                         compute(Property.LIST_STYLE_POSITION, style -> style.listStyle().inside(),
-                                value -> value.isKeyword("inside"))));
+                                value -> value.isKeyword("inside"))),
+                compute(Property.CONTENT, Style::content, value -> value instanceof Value.Text(String text) ? text : null),
+                variables);
     }
 
     /** Adds the lines of this element to those around it, which go on here whatever this element asks for. */
     private List<Decoration> decorations(TextFont font, List<Decoration> fromParent) {
         List<Decoration> decorations = new ArrayList<>(fromParent);
         if (values.get(Property.TEXT_DECORATION_LINE) instanceof Value.Keyword(String names)
-                && !Set.of("none", "initial", "inherit").contains(names)) {
+                && !Set.of("none", "initial", "inherit", "unset").contains(names)) {
             Decoration.Line line = compute(Property.TEXT_DECORATION_STYLE, style -> Decoration.Line.SOLID,
                     value -> keyword(value, Decoration.Line.class));
             Integer lineColor = isInitial(Property.TEXT_DECORATION_COLOR) ? (Integer) color
@@ -146,7 +151,7 @@ final class StyleComputer {
 
     private <T> T compute(Property property, Function<Style, T> part, Function<Value, T> convert) {
         Value value = values.get(property);
-        if (value == null) {
+        if (value == null || value.isKeyword("unset")) {
             return part.apply(INHERITED.contains(property) ? parent : Style.INITIAL);
         }
         if (value.isKeyword("inherit")) {
@@ -166,8 +171,27 @@ final class StyleComputer {
         return switch (value) {
             case Value.Length length -> new Size.Px(limit(toPx(length, fontSize, rootFontSize)));
             case Value.Percentage percentage -> new Size.Percentage(limit(percentage.amount()));
+            case Value.Sum sum -> {
+                double px = limit(toPx(sum, fontSize, rootFontSize));
+                yield sum.percentage() == 0 ? new Size.Px(px) : new Size.Sum(px, limit(sum.percentage()), true);
+            }
             default -> Size.AUTO;
         };
+    }
+
+    /** A size that the standard does not allow to be negative. Only a calculation can lead to one. */
+    private Size notNegative(Value value) {
+        return switch (size(value)) {
+            case Size.Px(double amount) -> new Size.Px(Math.max(0, amount));
+            case Size.Sum(double px, double percentage, boolean allowsNegative) -> new Size.Sum(px, percentage, false);
+            case Size other -> other;
+        };
+    }
+
+    /** The lengths in a sum, without its percentage. */
+    private double toPx(Value.Sum sum, double em, double rem) {
+        return sum.lengths().entrySet().stream()
+                .mapToDouble(length -> toPx(new Value.Length(length.getValue(), length.getKey()), em, rem)).sum();
     }
 
     private double toPx(Value.Length length, double em, double rem) {
@@ -198,7 +222,7 @@ final class StyleComputer {
 
     private boolean isInitial(Property property) {
         Value value = values.get(property);
-        return value == null || value.isKeyword("initial");
+        return value == null || value.isKeyword("initial") || value.isKeyword("unset");
     }
 
     /** Borders are whole pixels wide, and never disappear because they are thin. */
@@ -206,7 +230,7 @@ final class StyleComputer {
         if (value instanceof Value.Keyword keyword) {
             return BORDER_WIDTHS.get(keyword.name());
         }
-        double width = size(value).toPx(0);
+        double width = notNegative(value).toPx(0);
         return width > 0 && width < 1 ? 1 : (int) width;
     }
 
@@ -221,6 +245,8 @@ final class StyleComputer {
         return switch (value) {
             case Value.Length length -> toPx(length, parent.fontSize(), rem);
             case Value.Percentage percentage -> percentage.amount() / 100 * parent.fontSize();
+            case Value.Sum sum -> Math.max(0,
+                    toPx(sum, parent.fontSize(), rem) + sum.percentage() / 100 * parent.fontSize());
             case Value.Keyword(String name) when name.equals("larger") -> parent.fontSize() * 1.2;
             case Value.Keyword(String name) when name.equals("smaller") -> parent.fontSize() / 1.2;
             case Value.Keyword(String name) -> FONT_SIZES.get(name);
@@ -244,7 +270,7 @@ final class StyleComputer {
         return switch (value) {
             case Value.Number number -> new LineHeight.Factor(Math.min(number.amount(), MAX_SIZE));
             case Value.Keyword normal -> new LineHeight.Normal();
-            default -> new LineHeight.Px(size(value).toPx(fontSize));
+            default -> new LineHeight.Px(notNegative(value).toPx(fontSize));
         };
     }
 }

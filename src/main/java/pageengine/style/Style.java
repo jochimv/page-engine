@@ -1,6 +1,7 @@
 package pageengine.style;
 
 import java.util.List;
+import pageengine.css.Variables;
 import pageengine.font.FontFace;
 import pageengine.font.TextFont;
 
@@ -9,6 +10,7 @@ import pageengine.font.TextFont;
  *
  * @param color red, green and blue as in {@code 0xRRGGBB}
  * @param backgroundColor the same, or null if there is no background
+ * @param content the text that replaces the content of a pseudo-element, or null if there is none
  * @param decorations those of the element itself after those of the elements around it
  */
 public record Style(
@@ -26,7 +28,9 @@ public record Style(
         TextStyle text,
         List<Decoration> decorations,
         VerticalAlign verticalAlign,
-        ListStyle listStyle) {
+        ListStyle listStyle,
+        String content,
+        Variables variables) {
 
     public enum Display {
         BLOCK, INLINE, INLINE_BLOCK, LIST_ITEM, NONE
@@ -41,7 +45,7 @@ public record Style(
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),
             0, null, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of(),
-            VerticalAlign.INITIAL, ListStyle.INITIAL);
+            VerticalAlign.INITIAL, ListStyle.INITIAL, null, Variables.NONE);
 
     /** The height of a line with text in this style, in pixels. */
     public double lineHeightInPx() {

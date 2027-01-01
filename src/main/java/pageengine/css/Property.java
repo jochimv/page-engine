@@ -1,8 +1,10 @@
 package pageengine.css;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /** The properties that the engine knows, without the shorthands. */
@@ -16,13 +18,28 @@ public enum Property {
     COLOR, BACKGROUND_COLOR, FONT_SIZE, FONT_WEIGHT, FONT_STYLE, LINE_HEIGHT,
     TEXT_ALIGN, TEXT_INDENT, TEXT_TRANSFORM, LETTER_SPACING, WHITE_SPACE, OVERFLOW_WRAP, WORD_BREAK,
     TEXT_DECORATION_LINE, TEXT_DECORATION_STYLE, TEXT_DECORATION_COLOR,
-    VERTICAL_ALIGN, LIST_STYLE_TYPE, LIST_STYLE_POSITION;
+    VERTICAL_ALIGN, CONTENT, LIST_STYLE_TYPE, LIST_STYLE_POSITION;
 
     private static final Map<String, Property> BY_NAME =
             Arrays.stream(values()).collect(Collectors.toMap(Property::cssName, property -> property));
 
+    private static final Set<String> SHORTHANDS = Set.of("margin", "padding", "border", "border-top", "border-right",
+            "border-bottom", "border-left", "border-width", "border-style", "border-color", "text-decoration", "list-style");
+
     private String cssName() {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    /** The property with this name, or all that a shorthand with this name sets. */
+    static List<Property> allOf(String name) {
+        if (!SHORTHANDS.contains(name)) {
+            return BY_NAME.containsKey(name) ? List.of(BY_NAME.get(name)) : List.of();
+        }
+        boolean borderPart = Set.of("border-width", "border-style", "border-color").contains(name);
+        String start = borderPart ? "border-" : name + "-";
+        String end = borderPart ? name.substring("border".length()) : "";
+        return Arrays.stream(values())
+                .filter(property -> property.cssName().startsWith(start) && property.cssName().endsWith(end)).toList();
     }
 
     /** Returns null if the engine does not know the property. */

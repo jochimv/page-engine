@@ -16,6 +16,8 @@ final class SelectorParser {
     private static final Pattern NTH_FORMULA = Pattern.compile(
             "(?:(?<step>[+-]?[0-9]{0,9})n)?\\s*(?<offset>[+-]\\s*\\+?[0-9]{1,9})?");
 
+    private static final Compound ANY_ELEMENT = new Compound(null, Set.of(), Set.of(), List.of());
+
     private final List<CssToken> tokens;
     private int position;
 
@@ -41,15 +43,33 @@ final class SelectorParser {
         List<Selector.Step> steps = new ArrayList<>();
         skipSpace();
         Selector.Relation relation = Selector.Relation.DESCENDANT;
+        PseudoElement pseudoElement = null;
         while (relation != null) {
-            Compound compound = readCompound();
+            Compound compound = atPseudoElement() ? ANY_ELEMENT : readCompound();
             if (compound == null || steps.size() == Selector.MAX_STEPS) {
                 return null;
             }
             steps.add(new Selector.Step(compound, relation));
+            if (atPseudoElement()) {
+                pseudoElement = readPseudoElement();
+                skipSpace();
+                return pseudoElement == null ? null : new Selector(steps, pseudoElement);
+            }
             relation = readRelation();
         }
-        return new Selector(steps);
+        return new Selector(steps, null);
+    }
+
+    /** They start with two colons, but the two that the engine knows can also have a single one. */
+    private boolean atPseudoElement() {
+        return atSign(":") && position + 1 < tokens.size() && (tokens.get(position + 1).isSign(":")
+                || tokens.get(position + 1).is(Type.IDENT) && PseudoElement.named(tokens.get(position + 1).text()) != null);
+    }
+
+    private PseudoElement readPseudoElement() {
+        skipSign(":");
+        skipSign(":");
+        return at(Type.IDENT) ? PseudoElement.named(tokens.get(position++).text()) : null;
     }
 
     /** Returns null at the end of the selector. */
@@ -83,7 +103,7 @@ final class SelectorParser {
                     return null;
                 }
                 classes.add(tokens.get(position++).text());
-            } else if (atSign("[") || atSign(":")) {
+            } else if (atSign("[") || atSign(":") && !atPseudoElement()) {
                 Condition condition = skipSign("[") ? readAttribute() : readPseudoClass();
                 if (condition == null) {
                     return null;

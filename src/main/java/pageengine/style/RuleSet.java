@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import pageengine.css.Declaration;
+import pageengine.css.PseudoElement;
 import pageengine.css.Rule;
 import pageengine.css.Selector;
 import pageengine.css.SelectorMatcher;
@@ -20,25 +21,32 @@ final class RuleSet {
     private static final Comparator<Entry> WEAKEST_FIRST =
             Comparator.comparingInt((Entry entry) -> entry.selector().specificity()).thenComparingInt(Entry::order);
 
-    /** The key is null for selectors without an element name. */
-    private final Map<String, List<Entry>> entries = new HashMap<>();
+    /** @param elementName null for selectors without an element name */
+    private record Key(PseudoElement pseudoElement, String elementName) {
+    }
+
+    private final Map<Key, List<Entry>> entries = new HashMap<>();
     private int count;
 
     void add(List<Rule> rules) {
         for (Rule rule : rules) {
             for (Selector selector : rule.selectors()) {
-                entries.computeIfAbsent(selector.elementName(), name -> new ArrayList<>())
+                entries.computeIfAbsent(new Key(selector.pseudoElement(), selector.elementName()), key -> new ArrayList<>())
                         .add(new Entry(selector, new SelectorMatcher(selector), count, rule.declarations()));
             }
             count++;
         }
     }
 
-    /** The declarations of all rules for the element, the strongest last. */
-    List<Declaration> declarationsFor(Element element) {
+    /**
+     * The declarations of all rules for the element, the strongest last.
+     *
+     * @param pseudoElement null for the element itself
+     */
+    List<Declaration> declarationsFor(Element element, PseudoElement pseudoElement) {
         List<Entry> matching = new ArrayList<>();
         for (String name : new String[] {null, element.name()}) {
-            for (Entry entry : entries.getOrDefault(name, List.of())) {
+            for (Entry entry : entries.getOrDefault(new Key(pseudoElement, name), List.of())) {
                 if (entry.matcher().matches(element)) {
                     matching.add(entry);
                 }

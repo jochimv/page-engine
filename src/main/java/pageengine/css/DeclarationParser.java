@@ -13,7 +13,7 @@ import pageengine.css.CssToken.Type;
 final class DeclarationParser {
 
     private static final List<String> SIDES = List.of("top", "right", "bottom", "left");
-    private static final Set<String> FOR_ALL_PROPERTIES = Set.of("inherit", "initial");
+    private static final Set<String> FOR_ALL_PROPERTIES = Set.of("inherit", "initial", "unset");
 
     private DeclarationParser() {
     }
@@ -23,14 +23,32 @@ final class DeclarationParser {
         String name = writtenName.toLowerCase(Locale.ROOT);
         List<List<CssToken>> components = components(value);
         boolean important = removeImportant(components);
+        if (name.startsWith("--")) {
+            return List.of(new Declaration.Custom(writtenName, joined(components), important));
+        }
+        if (Variables.areIn(value)) {
+            return List.of(new Declaration.WithVariables(name, joined(components), important));
+        }
         Map<Property, Value> values = new LinkedHashMap<>();
         boolean valid = !components.isEmpty() && readValues(name, components, values);
         if (!valid) {
             return List.of();
         }
         return values.entrySet().stream()
-                .map(entry -> new Declaration(entry.getKey(), entry.getValue(), important))
+                .map(entry -> (Declaration) new Declaration.Known(entry.getKey(), entry.getValue(), important))
                 .toList();
+    }
+
+    /** The tokens of all components, with a space between them. */
+    private static List<CssToken> joined(List<List<CssToken>> components) {
+        List<CssToken> tokens = new ArrayList<>();
+        for (List<CssToken> component : components) {
+            if (!tokens.isEmpty()) {
+                tokens.add(CssToken.of(Type.SPACE, " "));
+            }
+            tokens.addAll(component);
+        }
+        return List.copyOf(tokens);
     }
 
     /** Splits at spaces, but keeps functions together, and lets every other token stand for itself. */
@@ -67,6 +85,7 @@ final class DeclarationParser {
                     readBorder(List.of(name.substring("border-".length())), components, values);
             case "text-decoration" -> readTextDecoration(components, values);
             case "text-decoration-line" -> readLines(components, values) && values.size() == 1;
+            case "content" -> readContent(components, values);
             case "list-style" -> readListStyle(components, values);
             case "word-wrap" -> readValues("overflow-wrap", components, values);
             default -> {
@@ -165,6 +184,19 @@ final class DeclarationParser {
             }
         }
         values.put(Property.TEXT_DECORATION_LINE, new Value.Keyword(String.join(" ", names)));
+        return true;
+    }
+
+    /** Joins strings that are written one after the other. */
+    private static boolean readContent(List<List<CssToken>> components, Map<Property, Value> values) {
+        StringBuilder text = new StringBuilder();
+        for (List<CssToken> component : components) {
+            if (!component.get(0).is(Type.STRING)) {
+                return components.size() == 1 && put(Property.CONTENT, component, values);
+            }
+            text.append(component.get(0).text());
+        }
+        values.put(Property.CONTENT, new Value.Text(text.toString()));
         return true;
     }
 

@@ -251,6 +251,13 @@ class ParagraphLayoutTest {
     }
 
     @Test
+    void addsTextFromStyleSheets() {
+        String css = "} div::before { content: '<' } div::after { content: '>' } b::before { content: none; } i:after { color: red";
+        assertStyledLines(500, css, "a <b>b</b><i>c</i>", "<|a |b|c|>");
+        assertStyledLines(500, "} b::before { content: 'x'; display: block } i::after { content: ''", "a<b>b</b><i>c</i>", "a");
+    }
+
+    @Test
     void changesLetters() {
         assertStyledLines(500, "text-transform:uppercase", "stra\u00dfe", "STRASSE");
         assertStyledLines(500, "text-transform:lowercase", "A <b style='text-transform:none'>B</b>", "a |B");

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Custom properties and calculations</title>
+<style>
+:root { --main: #0b5394; --gap: 10px; --light: #cfe2f3 }
+.box { background-color: var(--light); color: var(--main); margin: 0 0 var(--gap); padding: calc(var(--gap) / 2) }
+.warm { --main: #b45f06; --light: #fce5cd }
+.frame { border: var(--line, 1px dashed) var(--main); --double: calc(2 * var(--gap)); padding: var(--double) }
+</style>
+<div class="box">Colors and gaps from variables</div>
+<div class="box warm">Other values for the same variables<div class="box">and for everything inside</div></div>
+<div class="box frame">A border with a value for a missing variable</div>
+<div class="box" style="color: var(--nothing)">No value: the color is inherited</div>
+<div class="box" style="width: calc(50% - 20px)">Half of the width without 20 pixels</div>
+<div class="box" style="width: calc((100% - 3 * var(--gap)) / 4)">A quarter</div>
+<div class="box" style="margin-left: calc(10vw + 1em)">10vw + 1em from the left</div>
+<div class="box" style="font-size: calc(1em + 4px); line-height: calc(1 + 0.5)">Four pixels larger than usual</div>

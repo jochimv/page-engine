@@ -7,9 +7,9 @@ package pageengine.css;
  * @param number the value of a number, percentage or dimension
  * @param unit the unit of a dimension in lower case
  */
-record CssToken(Type type, String text, double number, String unit) {
+public record CssToken(Type type, String text, double number, String unit) {
 
-    enum Type {
+    public enum Type {
         IDENT, FUNCTION, AT_KEYWORD, ID, HASH, STRING, BAD_STRING, URL, NUMBER, PERCENTAGE, DIMENSION, SPACE, SIGN
     }
 

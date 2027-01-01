@@ -17,11 +17,19 @@ public final class Selector {
     }
 
     private final List<Step> steps;
+    private final PseudoElement pseudoElement;
     private final int specificity;
 
-    Selector(List<Step> steps) {
+    Selector(List<Step> steps, PseudoElement pseudoElement) {
         this.steps = List.copyOf(steps);
-        specificity = steps.stream().mapToInt(step -> step.compound().specificity()).reduce(0, Compound::sum);
+        this.pseudoElement = pseudoElement;
+        specificity = steps.stream().mapToInt(step -> step.compound().specificity())
+                .reduce(pseudoElement == null ? 0 : 1, Compound::sum);
+    }
+
+    /** Null if the selector is about the element itself. */
+    public PseudoElement pseudoElement() {
+        return pseudoElement;
     }
 
     List<Step> steps() {

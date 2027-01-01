@@ -16,12 +16,25 @@ public final class Element implements Node {
     private final List<Element> childElements = new ArrayList<>();
     private Set<String> classes;
     private Element parent;
+    private boolean generated;
     private int depth;
     private int position = 1;
 
     public Element(String name, Map<String, String> attributes) {
         this.name = name;
         this.attributes = attributes;
+    }
+
+    /** Creates an element that is not in the source of the page. */
+    public static Element generated(String name, String text) {
+        Element element = new Element(name, Map.of());
+        element.generated = true;
+        element.appendText(text);
+        return element;
+    }
+
+    public boolean isGenerated() {
+        return generated;
     }
 
     public String name() {

@@ -10,8 +10,10 @@ import java.util.Map;
 import pageengine.css.CssParser;
 import pageengine.css.Declaration;
 import pageengine.css.Property;
+import pageengine.css.PseudoElement;
 import pageengine.css.Rule;
 import pageengine.css.Value;
+import pageengine.css.Variables;
 import pageengine.html.Element;
 import pageengine.html.Node;
 
@@ -46,26 +48,52 @@ public final class StyleResolver {
 
     /** @param parent the style of the parent element, or null for the root, which has to come first */
     public Style resolve(Element element, Style parent) {
-        List<Declaration> fromPage = pageRules.declarationsFor(element);
+        List<Declaration> fromPage = pageRules.declarationsFor(element, null);
         String attribute = element.attribute("style");
         if (attribute != null) {
             fromPage.addAll(CssParser.parseStyleAttribute(attribute));
         }
-        Map<Property, Value> winners = new EnumMap<>(Property.class);
-        apply(defaultRules.declarationsFor(element), false, winners);
-        apply(fromPage, false, winners);
-        apply(fromPage, true, winners);
-        Style style = StyleComputer.compute(winners, parent, parent == null ? null : root, viewport);
+        Style style = compute(defaultRules.declarationsFor(element, null), fromPage, parent);
         if (parent == null) {
             root = style;
         }
         return style;
     }
 
-    private static void apply(List<Declaration> declarations, boolean important, Map<Property, Value> winners) {
+    /**
+     * Returns null if the style sheets do not add any text there.
+     *
+     * @param style the style of the element itself
+     */
+    public Style resolve(Element element, PseudoElement pseudoElement, Style style) {
+        List<Declaration> declarations = pageRules.declarationsFor(element, pseudoElement);
+        if (declarations.isEmpty()) {
+            return null;
+        }
+        Style result = compute(List.of(), declarations, style);
+        return result.content() == null ? null : result;
+    }
+
+    private Style compute(List<Declaration> defaults, List<Declaration> fromPage, Style parent) {
+        Variables variables = (parent == null ? Variables.NONE : parent.variables()).with(fromPage);
+        Map<Property, Value> winners = new EnumMap<>(Property.class);
+        apply(defaults, false, variables, winners);
+        apply(fromPage, false, variables, winners);
+        apply(fromPage, true, variables, winners);
+        return StyleComputer.compute(winners, parent, parent == null ? null : root, viewport, variables);
+    }
+
+    private static void apply(List<Declaration> declarations, boolean important, Variables variables,
+            Map<Property, Value> winners) {
         for (Declaration declaration : declarations) {
             if (declaration.important() == important) {
-                winners.put(declaration.property(), declaration.value());
+                switch (declaration) {
+                    case Declaration.Known known -> winners.put(known.property(), known.value());
+                    case Declaration.Custom custom -> {
+                    }
+                    case Declaration.WithVariables unresolved ->
+                            apply(variables.resolve(unresolved), important, variables, winners);
+                }
             }
         }
     }

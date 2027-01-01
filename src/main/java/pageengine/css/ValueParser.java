@@ -62,6 +62,8 @@ final class ValueParser {
                     "text-top", "text-bottom", "top", "bottom")));
             case LIST_STYLE_TYPE -> keyword(component, Set.of("none", "disc", "circle", "square", "decimal", "lower-alpha",
                     "upper-alpha", "lower-latin", "upper-latin", "lower-roman", "upper-roman"));
+            case CONTENT -> firstOf(keyword(component, Set.of("none", "normal")),
+                    component.get(0).is(Type.STRING) ? new Value.Text(component.get(0).text()) : null);
             case LIST_STYLE_POSITION -> keyword(component, Set.of("inside", "outside"));
             case TEXT_DECORATION_LINE -> keyword(component, Set.of("none", "underline", "overline", "line-through"));
             case TEXT_DECORATION_STYLE -> keyword(component, Set.of("solid", "double", "dotted", "dashed"));
@@ -80,11 +82,17 @@ final class ValueParser {
     /** A length or a percentage. */
     private static Value size(List<CssToken> component) {
         CssToken token = component.get(0);
+        if (Calculation.isCalculation(component)) {
+            return Calculation.read(component) instanceof Value.Sum sum ? sum : null;
+        }
         return token.is(Type.PERCENTAGE) ? new Value.Percentage(token.number()) : length(component);
     }
 
-    private static Value length(List<CssToken> component) {
+    static Value length(List<CssToken> component) {
         CssToken token = component.get(0);
+        if (Calculation.isCalculation(component)) {
+            return Calculation.read(component) instanceof Value.Sum sum && sum.percentage() == 0 ? sum : null;
+        }
         if (token.is(Type.NUMBER) && token.number() == 0) {
             return new Value.Length(0, Unit.PX);
         }
@@ -104,6 +112,9 @@ final class ValueParser {
 
     private static Value number(List<CssToken> component) {
         CssToken token = component.get(0);
+        if (Calculation.isCalculation(component)) {
+            return Calculation.read(component) instanceof Value.Number number ? number : null;
+        }
         return token.is(Type.NUMBER) ? new Value.Number(token.number()) : null;
     }
 

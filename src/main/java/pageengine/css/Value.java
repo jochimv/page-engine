@@ -1,5 +1,7 @@
 package pageengine.css;
 
+import java.util.Map;
+
 /** The value of a property as it was written. */
 public sealed interface Value {
 
@@ -11,6 +13,17 @@ public sealed interface Value {
     }
 
     record Length(double amount, Unit unit) implements Value {
+    }
+
+    /**
+     * The result of a calculation.
+     *
+     * @param lengths how much there is of every unit
+     */
+    record Sum(Map<Unit, Double> lengths, double percentage) implements Value {
+    }
+
+    record Text(String text) implements Value {
     }
 
     record Percentage(double amount) implements Value {

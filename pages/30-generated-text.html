@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Text from the style sheet</title>
+<style>
+p { margin: 0 0 8px }
+.quote::before { content: "“" }
+.quote::after { content: "”"; color: #cc0000 }
+.note::before { content: "Note: "; font-weight: bold }
+.label::before { content: "above"; display: block; background-color: #d9d2e9 }
+.badge::after { content: "new"; display: inline-block; margin-left: 6px; padding: 1px 5px; background-color: #6aa84f; color: white; font-size: 12px }
+.line::after { content: ""; display: block; height: 3px; background-color: #3d85c6 }
+li::before { content: "→ " }
+</style>
+<p class="quote">Quoted text</p>
+<p class="note">with a word in front of it.</p>
+<p class="label">A block before the text</p>
+<p>A word <span class="badge">with a badge</span></p>
+<p class="line">A line that is only in the style sheet</p>
+<ul><li>an arrow after the marker</ul>

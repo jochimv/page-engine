@@ -99,8 +99,33 @@ class DeclarationParserTest {
     }
 
     @Test
+    void calculates() {
+        assertDeclarations("width: calc(1px + 2px)", "width {PX=3.0} 0.0%");
+        assertDeclarations("width: CALC( 50% - 2 * ( 1em + 3px ) )", "width {PX=-6.0, EM=-2.0} 50.0%");
+        assertDeclarations("width: calc(1em / 4 * 2 - -1em)", "width {EM=1.5} 0.0%");
+        assertDeclarations("width: calc(calc(1vw) + 10% - 5%)", "width {VW=1.0} 5.0%");
+        assertDeclarations("line-height: calc(1 + 2 / 4)", "line-height 1.5");
+        assertDeclarations("margin: calc(1px) 2px calc(1px)", "margin-top {PX=1.0} 0.0%, margin-right 2.0px, "
+                + "margin-bottom {PX=1.0} 0.0%, margin-left 2.0px");
+        for (String value : List.of("1px +2px", "1px+ 2px", "1px 2px", "1 + 1px", "1px * 1px", "1px / 0", "1 / 1px", "", "1px +",
+                "3", "red", "1px) (2px")) {
+            assertDeclarations("width: calc(" + value + ")", "");
+        }
+        assertDeclarations("width: calc(" + "(".repeat(50_000), "");
+        assertDeclarations("border-top-width: calc(1px + 1%)", "");
+    }
+
+    @Test
+    void readsGeneratedText() {
+        assertDeclarations("content: 'a' \"b\"", "content 'ab'");
+        assertDeclarations("content: none", "content none");
+        assertDeclarations("content: a", "");
+        assertDeclarations("content: 'a' none", "");
+    }
+
+    @Test
     void readsImportant() {
-        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Length(1, Unit.PX), true)), parse("width: 1px ! IMPORTANT"));
+        assertEquals(List.of(new Declaration.Known(Property.WIDTH, new Value.Length(1, Unit.PX), true)), parse("width: 1px ! IMPORTANT"));
     }
 
     private static void assertDeclarations(String written, String expected) {
@@ -113,11 +138,14 @@ class DeclarationParserTest {
         return DeclarationParser.parse(parts[0], CssTokenizer.tokenize(parts[1]));
     }
 
-    private static String write(Declaration declaration) {
+    private static String write(Declaration written) {
+        Declaration.Known declaration = (Declaration.Known) written;
         return declaration.property().name().toLowerCase(Locale.ROOT).replace('_', '-') + " "
                 + switch (declaration.value()) {
                     case Value.Keyword keyword -> keyword.name();
                     case Value.Length length -> length.amount() + length.unit().name().toLowerCase(Locale.ROOT);
+                    case Value.Sum sum -> sum.lengths() + " " + sum.percentage() + "%";
+                    case Value.Text text -> "'" + text.text() + "'";
                     case Value.Percentage percentage -> percentage.amount() + "%";
                     case Value.Number number -> String.valueOf(number.amount());
                     case Value.Color color -> "#%06x".formatted(color.rgb());

@@ -122,6 +122,61 @@ class StyleResolverTest {
         assertEquals(new Border(5, Border.Line.SOLID, null), border("border: thick solid transparent"));
     }
 
+    @Test
+    void replacesVariables() {
+        assertEquals(0xff0000, color("--c: red", "color: var(--c)"));
+        assertEquals(0x0000ff, color("--c: red", "--c: blue; color: var( --c )"));
+        assertEquals(0x0000ff, color("--a: red", "--a: inherit; --b: blue; --c: var(--b); color: var(--c)"));
+        assertEquals(0xff0000, color("--C: blue", "color: var(--c, red)"));
+        assertEquals(0xff0000, color("", "color: var(--a, var(--b, red))"));
+        assertEquals(0x010203, color("--n: 1, 2", "color: rgb(var(--n), 3)"));
+        assertEquals(0xff0000, color("--c: red !important; --c: blue", "color: blue; color: var(--c) !important"));
+        Style style = style("p { --w: 1px; margin: var(--w) 2px; border: var(--w) solid }", "<p id=x>");
+        assertEquals(new Size.Px(1), style.margin().top());
+        assertEquals(new Size.Px(2), style.margin().left());
+        assertEquals(1, style.border().left().width());
+    }
+
+    @Test
+    void ignoresDeclarationsWhoseVariablesHaveNoValue() {
+        // The color is inherited then, and does not come from the declaration before.
+        assertEquals(0x00ff00, color("color: lime", "color: red; color: var(--c)"));
+        assertEquals(0x00ff00, color("color: lime", "--c: 5px; color: red; color: var(--c)"));
+        assertEquals(0x00ff00, color("color: lime", "--a: var(--b); --b: var(--a); color: var(--a)"));
+        assertEquals(0x00ff00, color("color: lime; --c: red", "--c: initial; color: var(--c)"));
+        assertEquals(new Size.Px(0), style("p { margin: var(--c) }", "<p id=x>").margin().top());
+        assertEquals(new Size.Px(16), style("p { no(margin: var(--c) }", "<p id=x>").margin().top());
+    }
+
+    @Test
+    void limitsTheSizeOfVariables() {
+        StringBuilder css = new StringBuilder("p { --v0: a a a a a a a a a a;");
+        StringBuilder chain = new StringBuilder("p { --c0: red;");
+        for (int i = 1; i < 30; i++) {
+            css.append("--v%d: var(--v%d) var(--v%d);".formatted(i, i - 1, i - 1));
+        }
+        for (int i = 1; i < 20_000; i++) {
+            chain.append("--c%d: var(--c%d);".formatted(i, i - 1));
+        }
+        assertEquals(0, style(css + "color: var(--v29) }", "<p id=x>").color());
+        assertEquals(0, style(chain + "color: var(--c19999, black) }", "<p id=x>").color());
+    }
+
+    @Test
+    void keepsCalculatedSizesAboveZero() {
+        Style style = style("p { width: calc(1px - 2px); margin-top: calc(1px - 2px); padding-top: calc(10% - 5px); "
+                + "font-size: calc(1em - 50% + 1px) }", "<p id=x>");
+        assertEquals(new Size.Px(0), style.dimensions().width());
+        assertEquals(new Size.Px(-1), style.margin().top());
+        assertEquals(5, style.padding().top().toPx(100));
+        assertEquals(0, style.padding().top().toPx(40));
+        assertEquals(9, style.fontSize());
+    }
+
+    private static int color(String parent, String element) {
+        return style("div { " + parent + " } p { " + element + " }", "<div><p id=x>").color();
+    }
+
     private static double fontSize(String value) {
         return style("div { font-size: 20px } p { font-size: " + value + " }", "<div><p id=x>").fontSize();
     }
