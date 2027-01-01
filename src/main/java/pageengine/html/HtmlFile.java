@@ -14,6 +14,9 @@ public final class HtmlFile {
 
     /** Reads the source of a page. Bytes that are not valid UTF-8 become replacement characters. */
     public static String read(Path file) throws IOException {
+        if (Files.isDirectory(file)) {
+            throw new IOException("This is a folder, not a page: " + file);
+        }
         String source = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         return source.startsWith(BYTE_ORDER_MARK) ? source.substring(1) : source;
     }

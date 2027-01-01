@@ -19,6 +19,12 @@ record PageResult(String name, double differentPixels, int blocks, List<Misplace
     record MisplacedBlock(String element, Box engine, Box chrome) {
     }
 
+    static String summary(List<PageResult> results) {
+        long good = results.stream().filter(PageResult::isGood).count();
+        return "On %d of %d pages, all blocks are at most %.0f px away from where Chrome puts them.".formatted(
+                good, results.size(), ALLOWED_DISTANCE);
+    }
+
     boolean isGood() {
         return problem == null && misplaced.isEmpty();
     }

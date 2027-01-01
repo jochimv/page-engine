@@ -3,7 +3,11 @@ package pageengine;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
+import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,10 +60,16 @@ public final class Main {
             err.println(e.getMessage());
             err.print(USAGE);
             return 2;
+        } catch (InvalidPathException e) {
+            err.println("Not a valid file name: " + e.getInput());
         } catch (NoSuchFileException e) {
             err.println("File or folder not found: " + e.getFile());
+        } catch (NotDirectoryException | FileAlreadyExistsException e) {
+            err.println("This is a file, not a folder: " + e.getFile());
+        } catch (AccessDeniedException e) {
+            err.println("No permission for this file or folder: " + e.getFile());
         } catch (IOException e) {
-            err.println("Error: " + e.getMessage());
+            err.println(e.getMessage());
         } catch (InterruptedException e) {
             err.println("Interrupted");
         }

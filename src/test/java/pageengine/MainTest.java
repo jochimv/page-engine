@@ -82,6 +82,18 @@ class MainTest {
         assertFails(1, "File or folder not found: " + picture, "render", page.toString(), picture);
     }
 
+    @Test
+    void explainsFilesAndFoldersInTheWrongPlace() throws IOException {
+        String file = page.toString();
+        assertFails(1, "This is a folder, not a page: " + folder, "boxes", folder.toString());
+        assertFails(1, "This is a folder, not a picture: " + folder, "render", file, folder.toString());
+        assertFails(1, "This is a file, not a folder: " + file, "compare", file, folder.toString());
+        assertFails(1, "This is a file, not a folder: " + file, "compare", folder.toString(), file);
+        Path empty = Files.createDirectory(folder.resolve("empty"));
+        assertFails(1, "There are no .html files in " + empty, "compare", empty.toString(), folder.toString());
+        assertFails(1, "Not a valid file name: a\0b", "boxes", "a\0b");
+    }
+
     private void assertFails(int exitCode, String message, String... args) {
         err.reset();
         assertEquals(exitCode, run(args));

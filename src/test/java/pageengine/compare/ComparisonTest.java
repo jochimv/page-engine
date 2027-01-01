@@ -38,14 +38,14 @@ class ComparisonTest {
     void findsBlocksThatChromeDoesNotShow() {
         PageResult result = compare(ROOT, ROOT, null, null);
         assertEquals(1, result.misplaced().size());
-        assertTrue(ReportPage.write(List.of(result)).contains("not shown"));
+        assertTrue(ReportPage.write(List.of(result), 100).contains("not shown"));
     }
 
     @Test
     void reportsPagesWithOtherElements() {
         PageResult result = compare(ROOT, ROOT);
         assertFalse(result.isGood());
-        assertTrue(ReportPage.write(List.of(result)).contains("the engine reads 4 elements from this page, and Chrome 2"));
+        assertTrue(ReportPage.write(List.of(result), 100).contains("the engine reads 4 elements from this page, and Chrome 2"));
     }
 
     @Test
@@ -71,8 +71,17 @@ class ComparisonTest {
     }
 
     @Test
+    void startsTheReportWithASummary() {
+        List<PageResult> results = List.of(compare(ROOT, ROOT, ROOT, null), compare(ROOT, ROOT, null, null));
+        String summary = "On 1 of 2 pages, all blocks are at most 1 px away from where Chrome puts them.";
+        assertEquals(summary, PageResult.summary(results));
+        assertTrue(ReportPage.write(results, 100).contains("<p class=bad>" + summary));
+        assertTrue(ReportPage.write(results.subList(0, 1), 100).contains("<p class=good>On 1 of 1 pages"));
+    }
+
+    @Test
     void escapesNamesInTheReport() {
-        String report = ReportPage.write(List.of(new PageResult("a<b>&", 0.5, 1, List.of(), 0, null)));
+        String report = ReportPage.write(List.of(new PageResult("a<b>&", 0.5, 1, List.of(), 0, null)), 100);
         assertTrue(report.contains("a&lt;b>&amp;"));
         assertFalse(report.contains("a<b>"));
     }

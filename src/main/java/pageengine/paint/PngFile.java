@@ -13,6 +13,9 @@ public final class PngFile {
     }
 
     public static void write(BufferedImage image, Path file) throws IOException {
+        if (Files.isDirectory(file)) {
+            throw new IOException("This is a folder, not a picture: " + file);
+        }
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         ImageIO.write(image, "png", png);
         Files.write(file, png.toByteArray());

@@ -30,15 +30,19 @@ final class ReportPage {
     private ReportPage() {
     }
 
-    static String write(List<PageResult> results) {
+    static String write(List<PageResult> results, int width) {
         ReportPage page = new ReportPage();
+        page.html.append("<p class=%s>%s</p>\n".formatted(
+                results.stream().allMatch(PageResult::isGood) ? "good" : "bad", PageResult.summary(results)));
+        page.html.append("<p>The pages are %d px wide. Pixels that differ are red in the picture of the differences.</p>\n"
+                .formatted(width));
         page.writeSummary(results);
         results.forEach(page::writePage);
         return page.html.toString();
     }
 
     private void writeSummary(List<PageResult> results) {
-        html.append("<table>\n<tr><th>Page<th>Blocks<th>Misplaced<th>Largest distance<th>Different pixels\n");
+        html.append("<table>\n<tr><th>Page<th>Blocks<th>Misplaced<th>Farthest block<th>Different pixels\n");
         for (PageResult result : results) {
             html.append("<tr><td><a href=\"#%s\">%s</a>".formatted(escape(result.name()), escape(result.name())));
             html.append("<td class=number>").append(result.blocks());

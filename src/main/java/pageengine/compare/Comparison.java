@@ -41,7 +41,7 @@ public final class Comparison {
             files = all.filter(file -> file.toString().endsWith(".html")).sorted().toList();
         }
         if (files.isEmpty()) {
-            throw new IOException("there are no .html files in " + pages);
+            throw new IOException("There are no .html files in " + pages);
         }
         Files.createDirectories(report);
         List<PageResult> results = new ArrayList<>();
@@ -54,7 +54,8 @@ public final class Comparison {
             }
         }
         Path index = report.resolve("index.html");
-        Files.writeString(index, ReportPage.write(results));
+        Files.writeString(index, ReportPage.write(results, width));
+        out.println(PageResult.summary(results));
         out.println("Report: " + index);
         return results.stream().allMatch(PageResult::isGood);
     }
