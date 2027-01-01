@@ -49,7 +49,7 @@ final class BoxPainter {
         graphics.setColor(new Color(line.color()));
         switch (line.line()) {
             case DOUBLE -> {
-                double third = Math.ceil(line.width() / 3.0) / line.width();
+                double third = Math.max(1, Math.round(line.width() / 3.0)) / (double) line.width();
                 graphics.fill(strip(side, box, border, 0, third));
                 graphics.fill(strip(side, box, border, 1 - third, 1));
             }
@@ -108,9 +108,12 @@ final class BoxPainter {
             case BOTTOM -> box.getMaxY() - thickness;
             case LEFT -> box.getMinX();
         };
+        // Small dots are squares of whole pixels. Circles would only be a blur.
+        boolean smallDots = dots && thickness <= 3;
         double dash = dots ? thickness : thickness * (thickness < 3 ? 3 : 2);
         double wantedGap = dots ? thickness : thickness < 3 ? dash * 2 / 3 : dash / 2;
-        double gaps = length <= dash ? 0 : Math.max(1, Math.round((length - dash) / (dash + wantedGap)));
+        double wantedGaps = (length - dash) / (dash + wantedGap);
+        double gaps = length <= dash ? 0 : Math.max(1, smallDots ? Math.floor(wantedGaps) : Math.round(wantedGaps));
         double step = gaps == 0 ? dash : (length - dash) / gaps;
 
         Shape clip = graphics.getClip();
@@ -118,10 +121,10 @@ final class BoxPainter {
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         double end = horizontal ? picture.getMaxX() : picture.getMaxY();
         for (double i = Math.max(0, Math.floor((-start - dash) / step)); i <= gaps && start + i * step < end; i++) {
-            double position = start + i * step;
+            double position = smallDots ? Math.round(start + i * step) : start + i * step;
             double dashX = horizontal ? position : across;
             double dashY = horizontal ? across : position;
-            graphics.fill(dots && thickness > 1 ? new Ellipse2D.Double(dashX, dashY, thickness, thickness)
+            graphics.fill(dots && !smallDots ? new Ellipse2D.Double(dashX, dashY, thickness, thickness)
                     : new Rectangle2D.Double(dashX, dashY, horizontal ? dash : thickness, horizontal ? thickness : dash));
         }
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);

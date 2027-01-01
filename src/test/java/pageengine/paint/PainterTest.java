@@ -66,6 +66,10 @@ class PainterTest {
         assertArrayEquals(new int[] {RED, RED, RED, RED, RED, RED, WHITE, WHITE, WHITE, WHITE, RED}, column(image, 1, 0, 11));
         image = paint("<div style='border-left:1px dotted red;height:5px'></div>");
         assertArrayEquals(new int[] {RED, WHITE, RED, WHITE, RED}, column(image, 0, 0, 5));
+        image = paint("<div style='border-left:1px dotted red;height:6px'></div>");
+        assertArrayEquals(new int[] {RED, WHITE, WHITE, RED, WHITE, RED}, column(image, 0, 0, 6));
+        image = paint("<div style='border-top:7px double red'></div>");
+        assertArrayEquals(new int[] {RED, RED, WHITE, WHITE, WHITE, RED, RED}, column(image, 50, 0, 7));
         image = paint("<div style='border-left:3px dashed red;height:2px'></div>");
         assertArrayEquals(new int[] {RED, RED}, column(image, 1, 0, 2));
     }
