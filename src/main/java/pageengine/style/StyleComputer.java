@@ -1,17 +1,21 @@
 package pageengine.style;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import pageengine.css.Property;
 import pageengine.css.Value;
+import pageengine.font.TextFont;
 
 /** Turns the winning declarations of one element into its style. */
 final class StyleComputer {
 
     private static final Set<Property> INHERITED = Set.of(Property.COLOR, Property.FONT_SIZE, Property.FONT_WEIGHT,
-            Property.FONT_STYLE, Property.LINE_HEIGHT, Property.TEXT_ALIGN);
+            Property.FONT_STYLE, Property.LINE_HEIGHT, Property.TEXT_ALIGN, Property.TEXT_INDENT, Property.TEXT_TRANSFORM,
+            Property.LETTER_SPACING, Property.WHITE_SPACE, Property.OVERFLOW_WRAP, Property.WORD_BREAK);
     private static final Map<String, Integer> FONT_SIZES = Map.of("xx-small", 9, "x-small", 10, "small", 13,
             "medium", 16, "large", 18, "x-large", 24, "xx-large", 32);
     private static final Map<String, Integer> BORDER_WIDTHS = Map.of("thin", 1, "medium", 3, "thick", 5);
@@ -48,6 +52,8 @@ final class StyleComputer {
     }
 
     private Style compute() {
+        int fontWeight = compute(Property.FONT_WEIGHT, Style::fontWeight, this::fontWeight);
+        boolean italic = compute(Property.FONT_STYLE, Style::italic, value -> !value.isKeyword("normal"));
         return new Style(
                 compute(Property.DISPLAY, Style::display, value -> keyword(value, Style.Display.class)),
                 new Dimensions(
@@ -81,10 +87,44 @@ final class StyleComputer {
                 color,
                 compute(Property.BACKGROUND_COLOR, Style::backgroundColor, this::colorOrTransparent),
                 fontSize,
-                compute(Property.FONT_WEIGHT, Style::fontWeight, this::fontWeight),
-                compute(Property.FONT_STYLE, Style::italic, value -> !value.isKeyword("normal")),
+                fontWeight,
+                italic,
                 compute(Property.LINE_HEIGHT, Style::lineHeight, this::lineHeight),
-                compute(Property.TEXT_ALIGN, Style::textAlign, value -> keyword(value, Style.TextAlign.class)));
+                new TextStyle(
+                        compute(Property.TEXT_ALIGN, style -> style.text().align(),
+                                value -> keyword(value, TextStyle.Align.class)),
+                        compute(Property.TEXT_INDENT, style -> style.text().indent(), this::size),
+                        compute(Property.LETTER_SPACING, style -> style.text().letterSpacing(),
+                                value -> size(value).toPx(0)),
+                        compute(Property.TEXT_TRANSFORM, style -> style.text().transform(),
+                                value -> keyword(value, TextStyle.Transform.class)),
+                        compute(Property.WHITE_SPACE, style -> style.text().whiteSpace(),
+                                value -> keyword(value, TextStyle.WhiteSpace.class)),
+                        compute(Property.OVERFLOW_WRAP, style -> style.text().breaksWords(),
+                                value -> !value.isKeyword("normal")),
+                        compute(Property.WORD_BREAK, style -> style.text().breaksAnywhere(),
+                                value -> value.isKeyword("break-all"))),
+                decorations(Style.font(fontSize, fontWeight, italic, 0)));
+    }
+
+    /** Adds the lines of this element to those of its parent, which go on here whatever this element asks for. */
+    private List<Decoration> decorations(TextFont font) {
+        List<Decoration> decorations = new ArrayList<>(parent.decorations());
+        if (values.get(Property.TEXT_DECORATION_LINE) instanceof Value.Keyword(String names)
+                && !Set.of("none", "initial", "inherit").contains(names)) {
+            Decoration.Line line = compute(Property.TEXT_DECORATION_STYLE, style -> Decoration.Line.SOLID,
+                    value -> keyword(value, Decoration.Line.class));
+            Integer lineColor = isInitial(Property.TEXT_DECORATION_COLOR) ? (Integer) color
+                    : colorOrTransparent(values.get(Property.TEXT_DECORATION_COLOR));
+            for (String name : names.split(" ")) {
+                Decoration decoration = new Decoration(
+                        keyword(new Value.Keyword(name), Decoration.Position.class), line, lineColor, font);
+                if (!decorations.contains(decoration)) {
+                    decorations.add(decoration);
+                }
+            }
+        }
+        return List.copyOf(decorations);
     }
 
     private <T> T compute(Property property, Function<Style, T> part, Function<Value, T> convert) {
@@ -102,7 +142,7 @@ final class StyleComputer {
     }
 
     private static <E extends Enum<E>> E keyword(Value value, Class<E> type) {
-        return Enum.valueOf(type, ((Value.Keyword) value).name().toUpperCase(Locale.ROOT));
+        return Enum.valueOf(type, ((Value.Keyword) value).name().toUpperCase(Locale.ROOT).replace('-', '_'));
     }
 
     private Size size(Value value) {

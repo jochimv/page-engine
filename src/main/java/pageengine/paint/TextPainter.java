@@ -3,9 +3,13 @@ package pageengine.paint;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.AffineTransform;
-import pageengine.font.FontFace;
+import java.util.ArrayList;
+import java.util.List;
+import pageengine.font.TextFont;
 import pageengine.layout.Fragment;
+import pageengine.style.Decoration;
 
 /** Draws text by filling the outlines of its letters. */
 final class TextPainter {
@@ -26,46 +30,62 @@ final class TextPainter {
         if (fontSize == 0 || baseline + fontSize < 0 || baseline - 2 * fontSize > pictureHeight) {
             return;
         }
+        List<Shape> words = outlines(text, baseline);
+        paintDecorations(text, words, false);
         graphics.setColor(new Color(text.style().color()));
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        FontFace face = FontFace.of(text.style().bold(), text.style().italic());
-        double scale = fontSize / FontFace.UNITS_PER_EM;
-        double[] positions = face.positions(text.text());
-        // Spaces have no outline, so the words between them can be drawn one by one, and words outside the picture not at all.
+        words.forEach(graphics::fill);
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        paintDecorations(text, words, true);
+    }
+
+    /**
+     * The shapes of all words that can be seen. Spaces have no shape, so the words between them can be drawn one by one, and
+     * words outside the picture not at all.
+     */
+    private List<Shape> outlines(Fragment.Text text, double baseline) {
+        List<Shape> words = new ArrayList<>();
+        TextFont font = text.style().font();
+        double[] positions = font.positions(text.text());
         int spaces = 0;
         int start = 0;
         for (int i = 0; i <= text.text().length(); i++) {
             if (i == text.text().length() || isSpace(text.text().charAt(i))) {
-                double offset = text.x() + spaces * text.extraPerSpace();
-                paintWord(text.text(), start, i, positions, face,
-                        new AffineTransform(scale, 0, 0, scale, offset, baseline));
+                addWord(words, text.text(), start, i, positions, font, text.x() + spaces * text.extraPerSpace(), baseline);
                 start = i + 1;
                 spaces++;
             }
         }
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        return words;
     }
 
     private static boolean isSpace(char c) {
         return c == ' ' || c == '\u00A0';
     }
 
-    /** @param toPicture from units of the font, with zero at the start of the text, to pixels */
-    private void paintWord(String text, int from, int to, double[] positions, FontFace face, AffineTransform toPicture) {
+    private void addWord(List<Shape> words, String text, int from, int to, double[] positions, TextFont font, double x,
+            double baseline) {
         int first = from;
         int end = to;
-        double em = FontFace.UNITS_PER_EM;
-        double leftOfPicture = -toPicture.getTranslateX() / toPicture.getScaleX() - 2 * em;
-        double rightOfPicture = (pictureWidth - toPicture.getTranslateX()) / toPicture.getScaleX() + em;
-        while (first < end && positions[first + 1] < leftOfPicture) {
+        while (first < end && x + positions[first + 1] < -2 * font.size()) {
             first++;
         }
-        while (end > first && positions[end - 1] > rightOfPicture) {
+        while (end > first && x + positions[end - 1] > pictureWidth + font.size()) {
             end--;
         }
         if (first < end) {
-            toPicture.translate(positions[first], 0);
-            graphics.fill(toPicture.createTransformedShape(face.outline(text.substring(first, end))));
+            AffineTransform toPicture =
+                    new AffineTransform(font.scale(), 0, 0, font.scale(), x + positions[first], baseline);
+            words.add(toPicture.createTransformedShape(font.outline(text.substring(first, end))));
+        }
+    }
+
+    /** @param above whether to draw the lines that cover the text, or else those that lie below it */
+    private void paintDecorations(Fragment.Text text, List<Shape> words, boolean above) {
+        for (Decoration decoration : text.style().decorations()) {
+            if (above == (decoration.position() == Decoration.Position.LINE_THROUGH) && decoration.color() != null) {
+                new DecorationPainter(graphics, pictureWidth).paint(text, decoration, words);
+            }
         }
     }
 }

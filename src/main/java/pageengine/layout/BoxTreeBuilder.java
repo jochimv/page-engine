@@ -7,6 +7,7 @@ import pageengine.html.Node;
 import pageengine.html.Text;
 import pageengine.style.Style;
 import pageengine.style.StyleResolver;
+import pageengine.style.TextStyle;
 import pageengine.style.Viewport;
 
 /**
@@ -48,8 +49,9 @@ final class BoxTreeBuilder {
         private final BlockBox block;
         private final List<InlineItem.Start> openElements = new ArrayList<>();
         private List<InlineItem> items = new ArrayList<>();
-        /** True at the start of a line too, because white space does not show there. */
+        /** Whether a space would not show, because it comes after another one or at the start of a line. */
         private boolean afterSpace = true;
+        private final TextTransformer transformer = new TextTransformer();
 
         ContentBuilder(BlockBox block) {
             this.block = block;
@@ -71,9 +73,7 @@ final class BoxTreeBuilder {
                 case BLOCK -> addBlock(buildBlock(element, style));
                 case INLINE -> {
                     if (element.name().equals("br")) {
-                        removeSpaceAtEnd();
-                        items.add(new InlineItem.LineBreak());
-                        afterSpace = true;
+                        addLineBreak();
                     } else {
                         addInline(element, style);
                     }
@@ -101,23 +101,38 @@ final class BoxTreeBuilder {
             }
         }
 
+        private void addLineBreak() {
+            removeSpaceAtEnd();
+            items.add(new InlineItem.LineBreak());
+            afterSpace = true;
+            transformer.startNewWord();
+        }
+
         private void addText(String text, Style style) {
-            StringBuilder collapsed = new StringBuilder(text.length());
+            TextStyle.WhiteSpace whiteSpace = style.text().whiteSpace();
+            StringBuilder shown = new StringBuilder(text.length());
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
-                if (c == SOFT_HYPHEN) {
-                    continue;
-                }
-                boolean space = c == ' ' || c == '\n' || c == '\t';
-                if (!space) {
-                    collapsed.append(c);
+                if (c == '\n' && whiteSpace.keepsLineBreaks()) {
+                    finishText(shown, style);
+                    addLineBreak();
+                } else if (c != ' ' && c != '\n' && c != '\t' || whiteSpace.keepsSpaces()) {
+                    if (c != SOFT_HYPHEN) {
+                        shown.append(c);
+                        afterSpace = false;
+                    }
                 } else if (!afterSpace) {
-                    collapsed.append(' ');
+                    shown.append(' ');
+                    afterSpace = true;
                 }
-                afterSpace = space;
             }
-            if (!collapsed.isEmpty()) {
-                items.add(new InlineItem.Text(collapsed.toString(), style));
+            finishText(shown, style);
+        }
+
+        private void finishText(StringBuilder text, Style style) {
+            if (!text.isEmpty()) {
+                items.add(new InlineItem.Text(transformer.transform(text.toString(), style.text().transform()), style));
+                text.setLength(0);
             }
         }
 
@@ -127,7 +142,8 @@ final class BoxTreeBuilder {
             while (last >= 0 && items.get(last) instanceof InlineItem.End) {
                 last--;
             }
-            if (last >= 0 && items.get(last) instanceof InlineItem.Text text && text.text().endsWith(" ")) {
+            if (last >= 0 && items.get(last) instanceof InlineItem.Text text && text.text().endsWith(" ")
+                    && !text.style().text().whiteSpace().keepsSpaces()) {
                 String shorter = text.text().substring(0, text.text().length() - 1);
                 if (shorter.isEmpty()) {
                     items.remove(last);
@@ -144,6 +160,7 @@ final class BoxTreeBuilder {
             }
             items = new ArrayList<>();
             afterSpace = true;
+            transformer.startNewWord();
         }
     }
 }

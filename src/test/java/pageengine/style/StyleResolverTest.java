@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import pageengine.font.FontFace;
 import pageengine.html.Element;
 import pageengine.html.HtmlParser;
 import pageengine.html.Node;
@@ -42,7 +43,7 @@ class StyleResolverTest {
     void inheritsTextPropertiesOnly() {
         Style style = style("div { color: red; width: 5px; text-align: right; background-color: blue }", "<div><p id=x>");
         assertEquals(0xff0000, style.color());
-        assertEquals(Style.TextAlign.RIGHT, style.textAlign());
+        assertEquals(TextStyle.Align.RIGHT, style.text().align());
         assertEquals(Size.AUTO, style.dimensions().width());
         assertNull(style.backgroundColor());
     }
@@ -96,8 +97,8 @@ class StyleResolverTest {
             assertEquals(step[1], style(css + "bolder }", "<div><p id=x>").fontWeight(), "bolder than " + step[0]);
             assertEquals(step[2], style(css + "lighter }", "<div><p id=x>").fontWeight(), "lighter than " + step[0]);
         }
-        assertTrue(style("", "<h1 id=x>").bold());
-        assertFalse(style("p { font-weight: 500 }", "<p id=x>").bold());
+        assertTrue(style("", "<h1 id=x>").font().face() == FontFace.of(true, false));
+        assertFalse(style("p { font-weight: 500 }", "<p id=x>").font().face() == FontFace.of(true, false));
         assertTrue(style("", "<em><p id=x>").italic());
         assertFalse(style("p { font-style: normal }", "<em><p id=x>").italic());
     }

@@ -30,7 +30,8 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
   `!important`, inheritance, `inherit` and `initial`. What it does not know is skipped.
 - **Boxes:** `display` (`block`, `inline`, `none`), `width`, `height`, their `min-` and `max-` forms, `box-sizing`, `margin`,
   `padding`, `border`, `background-color`.
-- **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`.
+- **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, `text-indent`, `text-transform`,
+  `text-decoration` (line, style and color), `letter-spacing`, `white-space`, `overflow-wrap`, `word-break`.
 - **Units:** px, pt, em, rem, vw, vh and %.
 - **Layout:** blocks with collapsing margins, and lines of text and inline elements.
 

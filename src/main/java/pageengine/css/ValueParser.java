@@ -41,7 +41,8 @@ final class ValueParser {
                     firstOf(keyword(component, Set.of("thin", "medium", "thick")), notNegative(length(component)));
             case BORDER_TOP_STYLE, BORDER_RIGHT_STYLE, BORDER_BOTTOM_STYLE, BORDER_LEFT_STYLE ->
                     keyword(component, BORDER_STYLES);
-            case BORDER_TOP_COLOR, BORDER_RIGHT_COLOR, BORDER_BOTTOM_COLOR, BORDER_LEFT_COLOR, BACKGROUND_COLOR ->
+            case BORDER_TOP_COLOR, BORDER_RIGHT_COLOR, BORDER_BOTTOM_COLOR, BORDER_LEFT_COLOR, BACKGROUND_COLOR,
+                    TEXT_DECORATION_COLOR ->
                     firstOf(keyword(component, Set.of("transparent", "currentcolor")), color(component));
             case COLOR -> firstOf(keyword(component, Set.of("currentcolor")), color(component));
             case FONT_SIZE -> firstOf(keyword(component, FONT_SIZES), notNegative(size(component)));
@@ -51,6 +52,14 @@ final class ValueParser {
             case LINE_HEIGHT -> firstOf(keyword(component, Set.of("normal")),
                     notNegative(firstOf(number(component), size(component))));
             case TEXT_ALIGN -> keyword(component, Set.of("left", "right", "center", "justify"));
+            case TEXT_INDENT -> size(component);
+            case TEXT_TRANSFORM -> keyword(component, Set.of("none", "uppercase", "lowercase", "capitalize"));
+            case LETTER_SPACING -> firstOf(keyword(component, Set.of("normal")), length(component));
+            case WHITE_SPACE -> keyword(component, Set.of("normal", "nowrap", "pre", "pre-wrap", "pre-line"));
+            case OVERFLOW_WRAP -> keyword(component, Set.of("normal", "break-word", "anywhere"));
+            case WORD_BREAK -> keyword(component, Set.of("normal", "break-all", "break-word"));
+            case TEXT_DECORATION_LINE -> keyword(component, Set.of("none", "underline", "overline", "line-through"));
+            case TEXT_DECORATION_STYLE -> keyword(component, Set.of("solid", "double", "dotted", "dashed"));
         };
     }
 

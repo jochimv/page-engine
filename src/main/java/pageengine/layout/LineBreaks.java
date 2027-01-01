@@ -14,7 +14,17 @@ final class LineBreaks {
     /** Signs before which an opening bracket starts a new word. */
     private static final String BEFORE_OPENING = "!\"#%&)*+,-.:;=?\\]|}~\u2010\u2013\u2014\u2026";
 
+    private static final String NEVER_BEFORE = CLOSING + "\"'%\u2019";
+    private static final String NEVER_AFTER = OPENING + "\"'$\\\u2019\u201C\u2018\u00A0";
+
     private LineBreaks() {
+    }
+
+    /** The same as {@link #allowedBetween} for text whose words may be broken between all letters. */
+    static boolean allowedInsideWords(char beforePrevious, char previous, char next) {
+        boolean insideWord = previous != 0 && previous != ' ' && next != ' '
+                && NEVER_BEFORE.indexOf(next) < 0 && NEVER_AFTER.indexOf(previous) < 0;
+        return insideWord || allowedBetween(beforePrevious, previous, next);
     }
 
     /** Whether a line may end between two characters. Characters before the start of the paragraph are 0. */

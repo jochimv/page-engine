@@ -2,7 +2,7 @@ package pageengine.layout;
 
 import java.util.ArrayList;
 import java.util.List;
-import pageengine.font.FontFace;
+import pageengine.font.TextFont;
 import pageengine.style.LineHeight;
 import pageengine.style.Style;
 
@@ -21,11 +21,16 @@ final class LineBuilder {
     private double x;
     private double baseline;
     private double extraPerSpace;
+    /** The width of kept spaces at the end, which do not count when the line is aligned. */
+    private double hangingWidth;
 
     private record OpenFragment(int index, double x, boolean start) {
     }
 
-    /** @param openElements the elements that are open at the start of the line; updated to those open at its end */
+    /**
+     * @param availableWidth the width that percentages refer to
+     * @param openElements the elements that are open at the start of the line; updated to those open at its end
+     */
     LineBuilder(Style blockStyle, double availableWidth, List<InlineItem.Start> openElements, List<Segment> segments) {
         this.blockStyle = blockStyle;
         this.availableWidth = availableWidth;
@@ -53,19 +58,24 @@ final class LineBuilder {
     private void removeSpaceAtEnd() {
         for (int i = pieces.size() - 1; i >= 0; i--) {
             if (pieces.get(i) instanceof Piece.Text text) {
-                if (text.endsWithSpace()) {
-                    pieces.set(i, text.withoutLastCharacter());
+                if (text.keepsSpaces()) {
+                    hangingWidth = text.width() - text.withoutSpaceAtEnd().width();
+                } else {
+                    pieces.set(i, text.withoutSpaceAtEnd());
                 }
                 return;
             }
         }
     }
 
-    /** @param last whether this is a last line, which is not justified */
-    Line build(double left, double top, boolean last) {
-        double width = pieces.stream().mapToDouble(Piece::width).sum();
-        double free = Math.max(0, availableWidth - width);
-        double indent = switch (blockStyle.textAlign()) {
+    /**
+     * @param lineWidth the width in which the line is aligned
+     * @param last whether this is a last line, which is not justified
+     */
+    Line build(double left, double top, double lineWidth, boolean last) {
+        double width = pieces.stream().mapToDouble(Piece::width).sum() - hangingWidth;
+        double free = Math.max(0, lineWidth - width);
+        double indent = switch (blockStyle.text().align()) {
             case LEFT -> 0;
             case RIGHT -> free;
             case CENTER -> free / 2;
@@ -106,11 +116,11 @@ final class LineBuilder {
         double above = Double.NEGATIVE_INFINITY;
         double below = Double.NEGATIVE_INFINITY;
         for (Style style : styles) {
-            FontFace face = FontFace.of(style.bold(), style.italic());
-            int ascent = face.ascent(style.fontSize());
-            int descent = face.descent(style.fontSize());
+            TextFont font = style.font();
+            int ascent = font.ascent();
+            int descent = font.descent();
             double lineHeight = switch (style.lineHeight()) {
-                case LineHeight.Normal normal -> face.lineHeight(style.fontSize());
+                case LineHeight.Normal normal -> font.lineHeight();
                 case LineHeight.Factor factor -> factor.factor() * style.fontSize();
                 case LineHeight.Px px -> px.amount();
             };
@@ -137,6 +147,7 @@ final class LineBuilder {
                 closeFragment(openElements.remove(openElements.size() - 1), end.item().last());
                 x += margin;
             }
+            case Piece.Tab tab -> x += tab.width();
             case Piece.Text text -> {
                 String characters = text.item().text().substring(text.from(), text.to());
                 double width = text.width() + extraPerSpace * countSpaces(characters);
@@ -156,10 +167,9 @@ final class LineBuilder {
     private void closeFragment(InlineItem.Start item, boolean end) {
         OpenFragment open = openFragments.remove(openFragments.size() - 1);
         Style style = item.style();
-        FontFace face = FontFace.of(style.bold(), style.italic());
-        double above = face.ascent(style.fontSize()) + style.border().top().width()
+        double above = style.font().ascent() + style.border().top().width()
                 + style.padding().top().toPx(availableWidth);
-        double below = face.descent(style.fontSize()) + style.border().bottom().width()
+        double below = style.font().descent() + style.border().bottom().width()
                 + style.padding().bottom().toPx(availableWidth);
         fragments.set(open.index(), new Fragment.Inline(item.element(), style, open.x(), baseline - above,
                 x - open.x(), above + below, open.start(), end));

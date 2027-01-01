@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>White space and long words</title>
+<style>
+div { width: 200px; margin: 0 0 8px; background-color: #d9ead3 }
+span { background-color: #b6d7a8 }
+</style>
+<div>Normal   text
+in   several lines
+of source, wrapped where it has to be</div>
+<div style="white-space: nowrap">No   wrap
+here, even if the text is too long for its box</div>
+<div style="white-space: pre">Everything   is
+kept,	also	tabs,
+  and nothing is wrapped in lines that are too long
+</div>
+<div style="white-space: pre-wrap">Everything   is
+kept,	but lines that are too long    are wrapped
+
+after an empty line</div>
+<div style="white-space: pre-line">Only   line
+   breaks are kept,   and long lines are wrapped</div>
+<div>Some words <span style="white-space: nowrap">that stay together</span> in a wrapped text</div>
+<pre>A pre element
+  keeps its spaces</pre>
+<div>A veryverylongwordthatdoesnotfitintoitsbox sticks out</div>
+<div style="overflow-wrap: break-word">A veryverylongwordthatdoesnotfitintoitsbox is broken</div>
+<div style="word-break: break-all">A veryverylongwordthatdoesnotfitintoitsbox is broken sooner</div>
+<div style="text-indent: 30px">The first line starts further to the right than all others.<br>Not this one.</div>
+<div style="text-indent: -20px; margin-left: 20px">The first line starts further to the left than all others.</div>
+<div style="text-indent: 20%; text-align: right">20% and aligned on the right side of the box</div>

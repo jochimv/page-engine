@@ -83,6 +83,22 @@ class DeclarationParserTest {
     }
 
     @Test
+    void readsTextDecorations() {
+        assertDeclarations("text-decoration: red underline dotted overline", "text-decoration-color #ff0000, "
+                + "text-decoration-style dotted, text-decoration-line underline overline");
+        assertDeclarations("text-decoration: none", "text-decoration-style initial, text-decoration-color initial, "
+                + "text-decoration-line none");
+        assertDeclarations("text-decoration: inherit", "text-decoration-style inherit, text-decoration-color inherit, "
+                + "text-decoration-line inherit");
+        assertDeclarations("text-decoration-line: underline line-through", "text-decoration-line underline line-through");
+        for (String value : List.of("none underline", "underline underline", "red blue", "underline 1px", "dotted inherit")) {
+            assertDeclarations("text-decoration: " + value, "");
+        }
+        assertDeclarations("text-decoration-line: underline red", "");
+        assertDeclarations("word-wrap: break-word", "overflow-wrap break-word");
+    }
+
+    @Test
     void readsImportant() {
         assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Length(1, Unit.PX), true)), parse("width: 1px ! IMPORTANT"));
     }

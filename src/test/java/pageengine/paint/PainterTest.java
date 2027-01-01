@@ -152,6 +152,48 @@ class PainterTest {
     }
 
     @Test
+    void drawsLinesAlongTheText() {
+        String page = "<div style='font-size:40px;color:white;text-decoration:red %s'>&nbsp;&nbsp;&nbsp;&nbsp;</div>";
+        assertBox(paint(page.formatted("underline")), RED, 0, 38, 44, 42);
+        // An overline is above the letters, so that only the next line has room for it.
+        assertBox(paint("<br>" + page.formatted("overline")), RED, 0, 14, 44, 18);
+        assertBox(paint(page.formatted("line-through")), RED, 0, 22, 44, 26);
+        BufferedImage twice = paint(page.formatted("underline double"));
+        assertBox(twice, RED, 0, 38, 44, 42);
+        assertBox(twice, RED, 0, 43, 44, 45);
+    }
+
+    @Test
+    void drawsDashesAndDotsAlongTheText() {
+        String page = "<div style='font-size:20px;text-decoration:underline red %s'>&nbsp;&nbsp;&nbsp;&nbsp;</div>";
+        BufferedImage dashes = paint(page.formatted("dashed"));
+        assertBox(dashes, RED, 0, 19, 6, 21);
+        assertColor(dashes, 7, 19, WHITE);
+        BufferedImage dots = paint(page.formatted("dotted"));
+        assertBox(dots, RED, 0, 19, 2, 21);
+        assertBox(dots, RED, 4, 19, 6, 21);
+    }
+
+    @Test
+    void leavesGapsInTheUnderlineForLetters() {
+        BufferedImage image = paint("<div style='font-size:40px;color:blue;text-decoration:underline red'>lpl</div>");
+        int[] row = image.getRGB(0, 40, 60, 1, null, 0, 60);
+        // The stem of the "p" is at 11.5 to 15 pixels, and the line ends 4 pixels before and after it.
+        assertEquals(RED, row[6] & WHITE);
+        assertEquals(WHITE, row[9] & WHITE);
+        assertEquals(BLUE, row[13] & WHITE);
+        assertEquals(WHITE, row[17] & WHITE);
+        assertEquals(RED, row[21] & WHITE);
+    }
+
+    @Test
+    void keepsTheColorOfTheLineInsideOfOtherElements() {
+        BufferedImage image = paint("<div style='font-size:40px;text-decoration:underline red'>"
+                + "<span style='color:blue;text-decoration:none'>&nbsp;</span></div>");
+        assertColor(image, 5, 40, RED);
+    }
+
+    @Test
     void makesAPictureOfNothing() {
         assertEquals(1, paint("").getHeight());
         assertEquals(1, paint("<html style='display:none'>").getHeight());

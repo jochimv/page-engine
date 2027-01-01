@@ -1,6 +1,8 @@
 package pageengine.layout;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import pageengine.style.Style;
 
@@ -13,16 +15,23 @@ final class ParagraphLayout {
     private final Style blockStyle;
     private final double x;
     private final double width;
+    private final double indent;
     private final List<Segment> segments;
     private final List<Line> lines = new ArrayList<>();
+    private double y;
+    /** What is in the current line so far. */
+    private final List<Segment> line = new ArrayList<>();
+    private double lineWidth;
     /** The inline elements that are open at the start of the next line. */
     private final List<InlineItem.Start> openElements = new ArrayList<>();
 
-    ParagraphLayout(Paragraph paragraph, Style blockStyle, double x, double width) {
+    /** @param first whether the first line of the paragraph is the first one of the block */
+    ParagraphLayout(Paragraph paragraph, Style blockStyle, double x, double width, boolean first) {
         this.blockStyle = blockStyle;
         this.x = x;
         this.width = width;
-        segments = Segmenter.cut(paragraph.items(), width);
+        indent = first ? blockStyle.text().indent().toPx(width) : 0;
+        segments = Segmenter.cut(paragraph.items(), blockStyle, width);
     }
 
     /** Whether there will be any line at all. */
@@ -31,33 +40,47 @@ final class ParagraphLayout {
     }
 
     List<Line> layOut(double top) {
-        double y = top;
-        List<Segment> line = new ArrayList<>();
-        double lineWidth = 0;
-        for (Segment segment : segments) {
-            if (!line.isEmpty() && lineWidth + segment.neededWidth() > width + TOLERANCE) {
-                y = addLine(line, y, false);
-                line.clear();
-                lineWidth = 0;
+        y = top;
+        lineWidth = indent;
+        Deque<Segment> waiting = new ArrayDeque<>(segments);
+        while (!waiting.isEmpty()) {
+            Segment segment = waiting.pop();
+            segment.placeTabs(lineWidth);
+            if (!line.isEmpty() && !fits(segment)) {
+                finishLine(false);
+                segment.placeTabs(lineWidth);
+            }
+            if (line.isEmpty() && !fits(segment)) {
+                List<Segment> parts = segment.split(width - lineWidth + TOLERANCE);
+                if (!parts.isEmpty()) {
+                    line.add(parts.get(0));
+                    finishLine(false);
+                    waiting.push(parts.get(1));
+                    continue;
+                }
             }
             line.add(segment);
             lineWidth += segment.width();
             if (segment.endsLine()) {
-                y = addLine(line, y, true);
-                line.clear();
-                lineWidth = 0;
+                finishLine(true);
             }
         }
         if (line.stream().anyMatch(Segment::isVisible)) {
-            addLine(line, y, true);
+            finishLine(true);
         }
         return lines;
     }
 
-    /** Returns the position below the line. */
-    private double addLine(List<Segment> lineSegments, double y, boolean last) {
-        Line line = new LineBuilder(blockStyle, width, openElements, lineSegments).build(x, y, last);
-        lines.add(line);
-        return y + line.height();
+    private boolean fits(Segment segment) {
+        return lineWidth + segment.neededWidth() <= width + TOLERANCE;
+    }
+
+    private void finishLine(boolean last) {
+        double lineIndent = lines.isEmpty() ? indent : 0;
+        Line finished = new LineBuilder(blockStyle, width, openElements, line).build(x + lineIndent, y, width - lineIndent, last);
+        lines.add(finished);
+        y += finished.height();
+        line.clear();
+        lineWidth = 0;
     }
 }

@@ -2,6 +2,7 @@ package pageengine.css;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,6 +65,9 @@ final class DeclarationParser {
             case "border" -> readBorder(SIDES, components, values);
             case "border-top", "border-right", "border-bottom", "border-left" ->
                     readBorder(List.of(name.substring("border-".length())), components, values);
+            case "text-decoration" -> readTextDecoration(components, values);
+            case "text-decoration-line" -> readLines(components, values) && values.size() == 1;
+            case "word-wrap" -> readValues("overflow-wrap", components, values);
             default -> {
                 Property property = Property.named(name);
                 yield property != null && components.size() == 1 && put(property, components.get(0), values);
@@ -115,6 +119,51 @@ final class DeclarationParser {
                 return false;
             }
         }
+        return true;
+    }
+
+    /** Reads lines, a style and a color in any order. What is missing gets its initial value. */
+    private static boolean readTextDecoration(List<List<CssToken>> components, Map<Property, Value> values) {
+        List<List<CssToken>> lines = new ArrayList<>();
+        Value forAll = components.size() == 1 ? globalValue(components.get(0)) : null;
+        for (List<CssToken> component : components) {
+            Property property = null;
+            for (Property part : List.of(Property.TEXT_DECORATION_STYLE, Property.TEXT_DECORATION_COLOR)) {
+                if (ValueParser.parse(part, component) != null) {
+                    property = part;
+                }
+            }
+            if (property == null) {
+                lines.add(component);
+            } else if (values.put(property, ValueParser.parse(property, component)) != null) {
+                return false;
+            }
+        }
+        values.putIfAbsent(Property.TEXT_DECORATION_STYLE, forAll != null ? forAll : new Value.Keyword("initial"));
+        values.putIfAbsent(Property.TEXT_DECORATION_COLOR, forAll != null ? forAll : new Value.Keyword("initial"));
+        if (lines.stream().anyMatch(line -> globalValue(line) != null) && forAll == null) {
+            return false;
+        }
+        if (lines.isEmpty()) {
+            values.put(Property.TEXT_DECORATION_LINE, new Value.Keyword("initial"));
+            return true;
+        }
+        return readLines(lines, values);
+    }
+
+    /** Joins the names of several lines into one keyword, such as "underline overline". */
+    private static boolean readLines(List<List<CssToken>> components, Map<Property, Value> values) {
+        if (components.size() == 1) {
+            return put(Property.TEXT_DECORATION_LINE, components.get(0), values);
+        }
+        Set<String> names = new LinkedHashSet<>();
+        for (List<CssToken> component : components) {
+            if (!(ValueParser.parse(Property.TEXT_DECORATION_LINE, component) instanceof Value.Keyword(String name))
+                    || name.equals("none") || !names.add(name)) {
+                return false;
+            }
+        }
+        values.put(Property.TEXT_DECORATION_LINE, new Value.Keyword(String.join(" ", names)));
         return true;
     }
 

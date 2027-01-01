@@ -163,8 +163,84 @@ class ParagraphLayoutTest {
         assertLines(0, "a <br>a", "a", "a");
     }
 
+    @Test
+    void startsALineForAnElementWithPaddingAtTheEnd() {
+        assertLines(30, "a <b style='padding-left:20px'><div></div></b>", "a", "");
+    }
+
+    @Test
+    void keepsWhiteSpaceIfAsked() {
+        assertStyledLines(20, "white-space:nowrap", "aa  aa\naa", "aa aa aa");
+        assertStyledLines(20, "white-space:pre", "aa  aa\n aa \n", "aa  aa", " aa ");
+        assertStyledLines(20, "white-space:pre-wrap", "aa  aa\n\naa", "aa  ", "aa", "", "aa");
+        assertStyledLines(52, "white-space:pre-line", "aa   aa \n  aa", "aa aa", "aa");
+        assertStyledLines(300, "white-space:pre", "a <span style='white-space:normal'> a </span> a", "a | a | a");
+    }
+
+    @Test
+    void onlyWrapsWhereTheSharedElementAllowsIt() {
+        assertLines(0, "a <b style='white-space:nowrap'>a a</b> a", "a", "a a", "a");
+        assertLines(0, "<b style='white-space:nowrap'>a </b><i style='white-space:nowrap'>a</i>", "a", "a");
+        assertStyledLines(0, "white-space:nowrap", "a <b>a</b> <i style='white-space:normal'>a a</i>", "a |a| |a", "a");
+    }
+
+    @Test
+    void movesTextAfterTabsToTheNextStop() {
+        // A stop is as wide as eight spaces.
+        assertEquals(List.of(0.0, 45.52), tabbedPositions(300, "a\ta"));
+        assertEquals(List.of(91.04), tabbedPositions(300, "\t\ta"));
+        assertEquals(List.of(0.0, 91.04), tabbedPositions(300, "aaaa\ta"));
+        assertEquals(List.of(0.0, 45.52), tabbedPositions(60, "aaaaa a\ta").subList(1, 3));
+    }
+
+    private static List<Double> tabbedPositions(int width, String content) {
+        return lines(width, "white-space:pre-wrap", content).stream().flatMap(line -> line.fragments().stream())
+                .map(fragment -> Math.round(((Fragment.Text) fragment).x() * 100) / 100.0).toList();
+    }
+
+    @Test
+    void breaksLongWordsIfAsked() {
+        assertStyledLines(25, "overflow-wrap:break-word", "a aaaaa a", "a", "aa", "aa", "a", "a");
+        assertStyledLines(0, "overflow-wrap:break-word", "aa a", "a", "a", "a");
+        assertStyledLines(25, "overflow-wrap:break-word", "a<b>aaa</b>a<br>a", "a|a", "aa", "a", "a");
+        assertStyledLines(0, "overflow-wrap:break-word", "\ud83d\ude00\ud83d\ude00", "\ud83d\ude00", "\ud83d\ude00");
+        assertStyledLines(0, "overflow-wrap:break-word;white-space:nowrap", "aa a", "aa a");
+        assertStyledLines(40, "word-break:break-all", "a aaaaa.a", "a aa", "aaa.", "a");
+        assertStyledLines(0, "word-break:break-all", "a-a (a) a$a a/a don't", "a", "-", "a", "(a)", "a", "$a", "a/", "a",
+                "d", "o", "n't");
+    }
+
+    @Test
+    void indentsOnlyTheFirstLineOfTheBlock() {
+        List<Line> lines = lines(40, "text-indent:10px", "aa a<br>a");
+        assertEquals(List.of(10.0, 0.0, 0.0), lines.stream().map(Line::x).toList());
+        assertEquals(40 - 11.39, lines(40, "text-indent:50%;text-align:right", "a").get(0).x(), 0.001);
+        Paragraph second = (Paragraph) layOut(40, "text-indent:10px", "<div>a</div>a").contents().get(1);
+        assertEquals(0, second.lines().get(0).x());
+    }
+
+    @Test
+    void changesLetters() {
+        assertStyledLines(500, "text-transform:uppercase", "stra\u00dfe", "STRASSE");
+        assertStyledLines(500, "text-transform:lowercase", "A <b style='text-transform:none'>B</b>", "a |B");
+        assertStyledLines(500, "text-transform:capitalize", "don't well-known (e.g. 1st) o<b>ne</b><br>t",
+                "Don't Well-Known (E.g. 1st) O|ne", "T");
+    }
+
+    @Test
+    void addsSpaceAfterEveryLetter() {
+        assertEquals(3 * 11.39 + 6, lines(300, "letter-spacing:2px", "aaa").get(0).width(), 0.001);
+        assertEquals(3 * 11.39 - 3, lines(300, "letter-spacing:-1px", "aaa").get(0).width(), 0.001);
+        // Joined letters come apart.
+        assertEquals(5.69 + 1 + 4.55 + 1, lines(300, "letter-spacing:1px", "fi").get(0).width(), 0.001);
+    }
+
     private static void assertLines(int width, String content, String... expected) {
-        assertEquals(List.of(expected), lines(width, "", content).stream()
+        assertStyledLines(width, "", content, expected);
+    }
+
+    private static void assertStyledLines(int width, String css, String content, String... expected) {
+        assertEquals(List.of(expected), lines(width, css, content).stream()
                 .map(line -> line.fragments().stream()
                         .filter(Fragment.Text.class::isInstance)
                         .map(fragment -> ((Fragment.Text) fragment).text())

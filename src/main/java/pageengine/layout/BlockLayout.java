@@ -50,7 +50,7 @@ public final class BlockLayout {
         for (Content content : box.contents()) {
             switch (content) {
                 case BlockBox child -> layOutBlock(child, box, box.x() + leftEdge, contentWidth, givenHeight);
-                case Paragraph paragraph -> layOutParagraph(paragraph, style, box.x() + leftEdge, contentWidth);
+                case Paragraph paragraph -> layOutParagraph(box, paragraph, box.x() + leftEdge, contentWidth);
             }
         }
         placeBottom(box, parent, topEdge, heights, bottomEdge);
@@ -79,8 +79,9 @@ public final class BlockLayout {
         }
     }
 
-    private void layOutParagraph(Paragraph paragraph, Style blockStyle, double left, double width) {
-        ParagraphLayout layout = new ParagraphLayout(paragraph, blockStyle, left, width);
+    private void layOutParagraph(BlockBox block, Paragraph paragraph, double left, double width) {
+        boolean first = block.contents().get(0) == paragraph;
+        ParagraphLayout layout = new ParagraphLayout(paragraph, block.style(), left, width, first);
         if (layout.isVisible()) {
             paragraph.setLines(layout.layOut(flow.applyMargins()));
             Line last = paragraph.lines().get(paragraph.lines().size() - 1);

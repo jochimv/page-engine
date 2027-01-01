@@ -1,10 +1,15 @@
 package pageengine.style;
 
+import java.util.List;
+import pageengine.font.FontFace;
+import pageengine.font.TextFont;
+
 /**
  * The values of all properties for one element.
  *
  * @param color red, green and blue as in {@code 0xRRGGBB}
  * @param backgroundColor the same, or null if there is no background
+ * @param decorations those of the element itself after those of the elements around it
  */
 public record Style(
         Display display,
@@ -18,15 +23,13 @@ public record Style(
         int fontWeight,
         boolean italic,
         LineHeight lineHeight,
-        TextAlign textAlign) {
+        TextStyle text,
+        List<Decoration> decorations) {
 
     public enum Display {
         BLOCK, INLINE, NONE
     }
 
-    public enum TextAlign {
-        LEFT, RIGHT, CENTER, JUSTIFY
-    }
 
     private static final Border NO_BORDER = new Border(0, Border.Line.NONE, 0);
 
@@ -35,9 +38,13 @@ public record Style(
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),
-            0, null, 16, 400, false, new LineHeight.Normal(), TextAlign.LEFT);
+            0, null, 16, 400, false, new LineHeight.Normal(), TextStyle.INITIAL, List.of());
 
-    public boolean bold() {
-        return fontWeight >= 600;
+    public TextFont font() {
+        return font(fontSize, fontWeight, italic, text.letterSpacing());
+    }
+
+    static TextFont font(double size, int weight, boolean italic, double letterSpacing) {
+        return new TextFont(FontFace.of(weight >= 600, italic), size, letterSpacing);
     }
 }

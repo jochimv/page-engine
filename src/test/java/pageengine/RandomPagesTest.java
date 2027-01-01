@@ -35,10 +35,10 @@ class RandomPagesTest {
             "dotted ", "double ");
     private static final List<String> PROPERTIES = List.of("width", "height", "margin", "margin-top", "margin-left",
             "padding", "border", "border-left-width", "font-size", "line-height", "min-width", "max-width", "min-height",
-            "max-height", "box-sizing");
+            "max-height", "box-sizing", "letter-spacing", "text-indent", "white-space", "word-wrap", "text-decoration");
     private static final List<String> VALUES = List.of("0", "1px", "-1px", "0.01px", "1e30px", "-1e30px", "1e-300px", "1e400px",
             "99999999em", "-9999em", "100000%", "-100000%", "0.5em", "auto", "1e9px dashed red", "3px dotted", "1e9", "50%", "2rem",
-            "1e9vw", "border-box");
+            "1e9vw", "border-box", "break-word", "pre", "pre-wrap", "nowrap", "underline dotted", "line-through double");
 
     private final Random random = new Random(20270101);
 

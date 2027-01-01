@@ -31,3 +31,8 @@ small, sub, sup { font-size: smaller }
 mark { background-color: yellow; color: black }
 
 hr { margin: 0.5em auto; border: 1px solid; border-color: #9a9a9a #eeeeee #eeeeee #9a9a9a; color: gray }
+
+u, ins { text-decoration: underline }
+s, strike, del { text-decoration: line-through }
+pre, listing, xmp { white-space: pre }
+nobr { white-space: nowrap }

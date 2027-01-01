@@ -2,9 +2,7 @@ package pageengine.paint;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.Shape;
-import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import pageengine.style.Border;
@@ -95,39 +93,20 @@ final class BoxPainter {
         return path;
     }
 
-    /** Draws dashes or dots with equal gaps, starting and ending with a whole one. */
     private void paintDashes(Side side, Border line, Rectangle2D box, Sides<Border> border) {
         boolean horizontal = side == Side.TOP || side == Side.BOTTOM;
-        boolean dots = line.line() == Border.Line.DOTTED;
         double thickness = line.width();
-        double length = horizontal ? box.getWidth() : box.getHeight();
-        double start = horizontal ? box.getX() : box.getY();
         double across = switch (side) {
             case TOP -> box.getMinY();
             case RIGHT -> box.getMaxX() - thickness;
             case BOTTOM -> box.getMaxY() - thickness;
             case LEFT -> box.getMinX();
         };
-        // Small dots are squares of whole pixels. Circles would only be a blur.
-        boolean smallDots = dots && thickness <= 3;
-        double dash = dots ? thickness : thickness * (thickness < 3 ? 3 : 2);
-        double wantedGap = dots ? thickness : thickness < 3 ? dash * 2 / 3 : dash / 2;
-        double wantedGaps = (length - dash) / (dash + wantedGap);
-        double gaps = length <= dash ? 0 : Math.max(1, smallDots ? Math.floor(wantedGaps) : Math.round(wantedGaps));
-        double step = gaps == 0 ? dash : (length - dash) / gaps;
-
         Shape clip = graphics.getClip();
         graphics.clip(strip(side, box, border, 0, 1));
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        double end = horizontal ? picture.getMaxX() : picture.getMaxY();
-        for (double i = Math.max(0, Math.floor((-start - dash) / step)); i <= gaps && start + i * step < end; i++) {
-            double position = smallDots ? Math.round(start + i * step) : start + i * step;
-            double dashX = horizontal ? position : across;
-            double dashY = horizontal ? across : position;
-            graphics.fill(dots && !smallDots ? new Ellipse2D.Double(dashX, dashY, thickness, thickness)
-                    : new Rectangle2D.Double(dashX, dashY, horizontal ? dash : thickness, horizontal ? thickness : dash));
-        }
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        new DashPainter(graphics, horizontal, horizontal ? picture.getMaxX() : picture.getMaxY()).paint(
+                horizontal ? box.getX() : box.getY(), horizontal ? box.getWidth() : box.getHeight(), across, thickness,
+                line.line() == Border.Line.DOTTED, false);
         graphics.setClip(clip);
     }
 }

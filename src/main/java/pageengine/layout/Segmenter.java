@@ -1,8 +1,10 @@
 package pageengine.layout;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import pageengine.font.FontFace;
+
 import pageengine.style.Style;
 
 /** Measures the items of a paragraph and cuts them into segments. */
@@ -11,16 +13,24 @@ final class Segmenter {
     private final double availableWidth;
     private final List<Segment> segments = new ArrayList<>();
     private Segment current = new Segment();
+    /** The elements around the current place, from the block inwards. */
+    private final Deque<Style> openStyles = new ArrayDeque<>();
+    /** The innermost element around both the previous and the next character. It decides if a line may end there. */
+    private Style sharedStyle;
     private char previous;
     private char beforePrevious;
 
-    private Segmenter(double availableWidth) {
+    private Segmenter(Style blockStyle, double availableWidth) {
         this.availableWidth = availableWidth;
+        openStyles.push(blockStyle);
+        sharedStyle = blockStyle;
     }
 
-    /** @param availableWidth the width that percentages refer to */
-    static List<Segment> cut(List<InlineItem> items, double availableWidth) {
-        Segmenter segmenter = new Segmenter(availableWidth);
+    /**
+     * @param availableWidth the width that percentages refer to
+     */
+    static List<Segment> cut(List<InlineItem> items, Style blockStyle, double availableWidth) {
+        Segmenter segmenter = new Segmenter(blockStyle, availableWidth);
         for (InlineItem item : items) {
             segmenter.add(item);
         }
@@ -31,17 +41,23 @@ final class Segmenter {
     private void add(InlineItem item) {
         switch (item) {
             case InlineItem.Text text -> addText(text);
-            case InlineItem.Start start -> current.add(start(start));
+            case InlineItem.Start start -> {
+                openStyles.push(start.style());
+                current.add(start(start));
+            }
             case InlineItem.End end -> {
+                if (!end.last()) {
+                    separateStarts();
+                }
+                openStyles.pop();
+                sharedStyle = openStyles.peek();
                 // An element that ends right after a line break is not part of the new line any more.
                 Segment segment = current.pieces().isEmpty() && !segments.isEmpty()
                         ? segments.get(segments.size() - 1) : current;
                 segment.add(end(end));
             }
             case InlineItem.LineBreak lineBreak -> {
-                if (previous == ' ' && current.widthOfStartsAtEnd() > 0) {
-                    moveStartsToNewSegment();
-                }
+                separateStarts();
                 current.endLine();
                 startSegment();
                 previous = 0;
@@ -52,11 +68,12 @@ final class Segmenter {
 
     private void addText(InlineItem.Text item) {
         String text = item.text();
-        double[] positions = positions(item);
+        double[] positions = item.style().font().positions(text);
         int start = 0;
         for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (LineBreaks.allowedBetween(beforePrevious, previous, c)) {
+            char written = text.charAt(i);
+            char c = written == '\t' ? ' ' : written;
+            if (sharedStyle.text().whiteSpace().wraps() && isBreakAllowed(c)) {
                 if (i > start) {
                     current.add(new Piece.Text(item, positions, start, i));
                     startSegment();
@@ -65,10 +82,33 @@ final class Segmenter {
                 }
                 start = i;
             }
+            if (written == '\t') {
+                if (i > start) {
+                    current.add(new Piece.Text(item, positions, start, i));
+                }
+                current.add(new Piece.Tab(item, 0));
+                start = i + 1;
+            }
+            sharedStyle = item.style();
             beforePrevious = previous;
             previous = c;
         }
-        current.add(new Piece.Text(item, positions, start, text.length()));
+        if (start < text.length()) {
+            current.add(new Piece.Text(item, positions, start, text.length()));
+        }
+    }
+
+    private boolean isBreakAllowed(char next) {
+        return sharedStyle.text().breaksAnywhere() && !Character.isLowSurrogate(next)
+                ? LineBreaks.allowedInsideWords(beforePrevious, previous, next)
+                : LineBreaks.allowedBetween(beforePrevious, previous, next);
+    }
+
+    /** Lets the line end before elements that have started with padding at the end of a text, but have no content. */
+    private void separateStarts() {
+        if (previous == ' ' && current.widthOfStartsAtEnd() > 0) {
+            moveStartsToNewSegment();
+        }
     }
 
     /** Keeps elements that have started, but have no content yet, together with the content that comes now. */
@@ -83,14 +123,6 @@ final class Segmenter {
         current = new Segment();
     }
 
-    private static double[] positions(InlineItem.Text item) {
-        Style style = item.style();
-        double[] positions = FontFace.of(style.bold(), style.italic()).positions(item.text());
-        for (int i = 0; i < positions.length; i++) {
-            positions[i] *= style.fontSize() / FontFace.UNITS_PER_EM;
-        }
-        return positions;
-    }
 
     private Piece.Start start(InlineItem.Start item) {
         if (!item.first()) {
