@@ -14,6 +14,9 @@ import pageengine.style.StyleResolver;
  */
 final class BoxTreeBuilder {
 
+    /** Marks where a word can be divided, which the engine never does. */
+    private static final char SOFT_HYPHEN = '\u00AD';
+
     private final StyleResolver styles;
 
     private BoxTreeBuilder(StyleResolver styles) {
@@ -100,6 +103,9 @@ final class BoxTreeBuilder {
             StringBuilder collapsed = new StringBuilder(text.length());
             for (int i = 0; i < text.length(); i++) {
                 char c = text.charAt(i);
+                if (c == SOFT_HYPHEN) {
+                    continue;
+                }
                 boolean space = c == ' ' || c == '\n' || c == '\t';
                 if (!space) {
                     collapsed.append(c);

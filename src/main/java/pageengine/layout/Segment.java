@@ -8,6 +8,7 @@ final class Segment {
 
     private final List<Piece> pieces = new ArrayList<>();
     private boolean endsLine;
+    private int sizeAtLineBreak;
 
     void add(Piece piece) {
         pieces.add(piece);
@@ -31,6 +32,7 @@ final class Segment {
 
     void endLine() {
         endsLine = true;
+        sizeAtLineBreak = pieces.size();
     }
 
     /** Whether the page asks for a new line after this segment. */
@@ -38,22 +40,24 @@ final class Segment {
         return endsLine;
     }
 
-    /** Whether it makes a line of its own visible. Elements without text, edges or margins do not. */
     boolean isVisible() {
-        return endsLine || pieces.stream().anyMatch(piece -> piece instanceof Piece.Text || piece.width() != 0);
+        return endsLine || pieces.stream().anyMatch(Piece::isVisible);
     }
 
     double width() {
         return pieces.stream().mapToDouble(Piece::width).sum();
     }
 
-    /** The width without the space at the end, which does not need room in the line. */
-    double widthWithoutSpace() {
-        for (int i = pieces.size() - 1; i >= 0; i--) {
-            if (pieces.get(i) instanceof Piece.Text text) {
-                return text.endsWithSpace() ? width() - text.width() + text.withoutLastCharacter().width() : width();
+    /** The width that must fit into the line: without a space at the end, and without what follows a line break. */
+    double neededWidth() {
+        double width = 0;
+        double spaceAtEnd = 0;
+        for (Piece piece : endsLine ? pieces.subList(0, sizeAtLineBreak) : pieces) {
+            width += piece.width();
+            if (piece instanceof Piece.Text text) {
+                spaceAtEnd = text.endsWithSpace() ? text.width() - text.withoutLastCharacter().width() : 0;
             }
         }
-        return width();
+        return width - spaceAtEnd;
     }
 }

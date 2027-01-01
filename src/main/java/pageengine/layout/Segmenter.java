@@ -31,8 +31,13 @@ final class Segmenter {
     private void add(InlineItem item) {
         switch (item) {
             case InlineItem.Text text -> addText(text);
-            case InlineItem.Start start -> current.add(new Piece.Start(start, start.first() ? leftEdge(start.style()) : 0));
-            case InlineItem.End end -> current.add(new Piece.End(end, end.last() ? rightEdge(end.style()) : 0));
+            case InlineItem.Start start -> current.add(start(start));
+            case InlineItem.End end -> {
+                // An element that ends right after a line break is not part of the new line any more.
+                Segment segment = current.pieces().isEmpty() && !segments.isEmpty()
+                        ? segments.get(segments.size() - 1) : current;
+                segment.add(end(end));
+            }
             case InlineItem.LineBreak lineBreak -> {
                 current.endLine();
                 startSegment();
@@ -79,13 +84,23 @@ final class Segmenter {
         return positions;
     }
 
-    private double leftEdge(Style style) {
-        return style.margin().left().toPx(availableWidth) + style.border().left().width()
-                + style.padding().left().toPx(availableWidth);
+    private Piece.Start start(InlineItem.Start item) {
+        if (!item.first()) {
+            return new Piece.Start(item, 0, false);
+        }
+        Style style = item.style();
+        double margin = style.margin().left().toPx(availableWidth);
+        double edge = style.border().left().width() + style.padding().left().toPx(availableWidth);
+        return new Piece.Start(item, margin + edge, margin != 0 || edge != 0);
     }
 
-    private double rightEdge(Style style) {
-        return style.padding().right().toPx(availableWidth) + style.border().right().width()
-                + style.margin().right().toPx(availableWidth);
+    private Piece.End end(InlineItem.End item) {
+        if (!item.last()) {
+            return new Piece.End(item, 0, false);
+        }
+        Style style = item.style();
+        double margin = style.margin().right().toPx(availableWidth);
+        double edge = style.border().right().width() + style.padding().right().toPx(availableWidth);
+        return new Piece.End(item, edge + margin, margin != 0 || edge != 0);
     }
 }

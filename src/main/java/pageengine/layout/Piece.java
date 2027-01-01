@@ -5,6 +5,9 @@ sealed interface Piece {
 
     double width();
 
+    /** Whether a line with nothing else in it takes up space. Elements without text, edges or margins do not. */
+    boolean isVisible();
+
     /**
      * A range of a text.
      *
@@ -15,6 +18,11 @@ sealed interface Piece {
         @Override
         public double width() {
             return positions[to] - positions[from];
+        }
+
+        @Override
+        public boolean isVisible() {
+            return true;
         }
 
         boolean endsWithSpace() {
@@ -35,10 +43,10 @@ sealed interface Piece {
     }
 
     /** @param width the left margin, border and padding */
-    record Start(InlineItem.Start item, double width) implements Piece {
+    record Start(InlineItem.Start item, double width, boolean isVisible) implements Piece {
     }
 
     /** @param width the right margin, border and padding */
-    record End(InlineItem.End item, double width) implements Piece {
+    record End(InlineItem.End item, double width, boolean isVisible) implements Piece {
     }
 }

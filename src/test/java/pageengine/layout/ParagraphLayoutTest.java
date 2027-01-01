@@ -36,8 +36,22 @@ class ParagraphLayoutTest {
     void breaksAfterHyphensInWords() {
         assertLines(30, "aa-aa", "aa-", "aa");
         assertLines(30, "aa-<b>aa</b>", "aa-", "aa");
-        assertLines(20, "aa -aa", "aa", "-aa");
+        assertLines(20, "aa -11", "aa", "-11");
         assertLines(20, "aa&nbsp;aa", "aa\u00a0aa");
+    }
+
+    @Test
+    void breaksAtSignsBetweenWords() {
+        assertLines(0, "a?a a?\" a?!", "a?", "a", "a?\"", "a?!");
+        assertLines(0, "a\u2014a a\u2013a \u2013a", "a", "\u2014", "a", "a\u2013", "a", "\u2013a");
+        assertLines(0, "a\u2026a a\u2026)", "a\u2026", "a", "a\u2026)");
+        assertLines(0, "a(a) a)(a", "a(a)", "a)", "(a");
+        assertLines(0, "a\u200ba a/a a.a 1,1", "a\u200b", "a", "a/a", "a.a", "1,1");
+    }
+
+    @Test
+    void doesNotShowSoftHyphens() {
+        assertLines(0, "a&shy;a", "aa");
     }
 
     @Test
@@ -116,7 +130,17 @@ class ParagraphLayoutTest {
     @Test
     void makesNoLineForEmptyElements() {
         assertTrue(lines(300, "", " <b> </b> ").isEmpty());
+        assertTrue(lines(300, "", "<b style='padding:5px 0'></b>").isEmpty());
         assertEquals(1, lines(300, "", "<b style='padding-left:1px'></b>").size());
+        assertEquals(1, lines(300, "", "<b style='padding-right:1px;margin-right:-1px'></b>").size());
+    }
+
+    @Test
+    void endsElementsInTheLineOfTheBreakBeforeTheirEnd() {
+        List<Line> lines = lines(300, "", "<b style='line-height:50px;padding-right:5px'>a<br></b>a");
+        assertEquals(List.of(50.0, 24.0), lines.stream().map(Line::height).toList());
+        assertTrue(inlineBoxes(lines).get(0).end());
+        assertLines(30, "a <b style='padding-right:20px'>a<br></b>a", "a |a", "a");
     }
 
     private static void assertLines(int width, String content, String... expected) {

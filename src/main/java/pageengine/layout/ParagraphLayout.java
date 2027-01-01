@@ -35,7 +35,7 @@ final class ParagraphLayout {
         List<Segment> line = new ArrayList<>();
         double lineWidth = 0;
         for (Segment segment : segments) {
-            if (!line.isEmpty() && lineWidth + segment.widthWithoutSpace() > width + TOLERANCE) {
+            if (!line.isEmpty() && lineWidth + segment.neededWidth() > width + TOLERANCE) {
                 y = addLine(line, y, false);
                 line.clear();
                 lineWidth = 0;
