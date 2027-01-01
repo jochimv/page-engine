@@ -28,6 +28,13 @@ class CssTokenizerTest {
     }
 
     @Test
+    void readsEscapesWithUpToSixDigits() {
+        assertTokens("\\0000411 \\41 1 \\10FFFF \\110000 \\D800 a\\", "IDENT A1, SPACE, IDENT A1, SPACE, IDENT \uDBFF\uDFFF"
+                + "\uFFFD\uFFFDa, SIGN \\");
+        assertTokens("'\\7a\\'' #\\31 a", "STRING z', SPACE, ID 1a");
+    }
+
+    @Test
     void leavesOutComments() {
         assertTokens("a/* b */c/* d", "IDENT a, IDENT c");
     }
@@ -41,6 +48,7 @@ class CssTokenizerTest {
     @Test
     void readsAddresses() {
         assertTokens("url( a;b\\)} ) url('x') url(", "URL, SPACE, FUNCTION url, STRING x, SIGN ), SPACE, URL");
+        assertTokens("url(a)b URL( \"x\" )", "URL, IDENT b, SPACE, FUNCTION URL, SPACE, STRING x, SPACE, SIGN )");
     }
 
     @Test

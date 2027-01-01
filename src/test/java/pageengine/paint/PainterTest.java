@@ -75,6 +75,38 @@ class PainterTest {
     }
 
     @Test
+    void paintsDashesOnEverySide() {
+        BufferedImage image = paint("<div style='width:34px;height:34px;border:3px dashed blue;margin:5px'></div>");
+        for (int i = 0; i < 40; i++) {
+            int top = image.getRGB(5 + i, 6);
+            assertEquals(top, image.getRGB(5 + i, 43), "bottom at " + i);
+            assertEquals(top, image.getRGB(6, 5 + i), "left at " + i);
+            assertEquals(top, image.getRGB(43, 5 + i), "right at " + i);
+        }
+        assertColor(image, 5, 5, BLUE);
+        assertColor(image, 10, 6, BLUE);
+        assertColor(image, 11, 6, WHITE);
+        assertColor(image, 12, 6, WHITE);
+        assertColor(image, 20, 20, WHITE);
+        assertColor(image, 44, 44, BLUE);
+        assertColor(image, 45, 44, WHITE);
+    }
+
+    @Test
+    void paintsTheVisiblePartOfWhatIsPartlyOutside() {
+        for (String content : new String[] {"<p style='margin:0'>one two three" + "fourfivesix".repeat(20),
+                "<div style='border:4px dotted red;width:700px;height:30px'></div>"}) {
+            BufferedImage all = paint("<div style='width:900px'>" + content + "</div>", 900);
+            BufferedImage part = paint("<div style='width:900px;margin-left:-130px'>" + content + "</div>", 100);
+            for (int y = 0; y < part.getHeight(); y++) {
+                for (int x = 0; x < 100; x++) {
+                    assertColor(part, x, y, all.getRGB(x + 130, y) & WHITE);
+                }
+            }
+        }
+    }
+
+    @Test
     void paintsHorizontalRulesAsTwoThinLines() {
         BufferedImage image = paint("<hr style='margin:0'>");
         assertArrayEquals(new int[] {0x9a9a9a, 0xeeeeee}, column(image, 50, 0, 2));
@@ -126,8 +158,12 @@ class PainterTest {
     }
 
     private static BufferedImage paint(String page) {
+        return paint(page, 100);
+    }
+
+    private static BufferedImage paint(String page, int width) {
         String css = "<style>body { margin: 0 }</style>";
-        return Painter.paint(BlockLayout.layOut(HtmlParser.parse(css + page), 100), 100);
+        return Painter.paint(BlockLayout.layOut(HtmlParser.parse(css + page), width), width);
     }
 
     private static void assertColor(BufferedImage image, int x, int y, int color) {

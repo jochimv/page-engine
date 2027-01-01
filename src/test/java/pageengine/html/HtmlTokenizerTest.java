@@ -30,6 +30,22 @@ class HtmlTokenizerTest {
     }
 
     @Test
+    void endsCommentsOnlyAtTwoDashes() {
+        assertTokens("<!--a->b--c-- >d-->e", "e");
+        assertTokens("<!--!>a-->b<!---->c<!----!>d", "b", "c", "d");
+    }
+
+    @Test
+    void readsTagsUpToTheVeryEnd() {
+        assertTokens("<p>", "<p>");
+        assertTokens("</p>", "</p>");
+        assertTokens("<p a>", "<p a=>");
+        assertTokens("<p a=b>", "<p a=b>");
+        assertTokens("<Z><z/>", "<z>", "<z>");
+        assertTokens("</", "</");
+    }
+
+    @Test
     void readsAnUnfinishedCommentToTheEnd() {
         assertTokens("a<!-- b <p>", "a");
     }
@@ -63,11 +79,14 @@ class HtmlTokenizerTest {
         assertTokens("&#65;&#x42;&#X43 &#128512;", "ABC \ud83d\ude00");
         assertTokens("&#150;&#0;&#xD800;&#99999999999;", "\u2013\ufffd\ufffd\ufffd");
         assertTokens("&#;&#x;&#xg;", "&#;&#x;&#xg;");
+        assertTokens("&#x80;&#x81;&#x9f;&#xA0;&#xdfff;&#xe000;&#x10ffff;&#x110000;",
+                "\u20ac\u0081\u0178\u00a0\ufffd\ue000\udbff\udfff\ufffd");
     }
 
     @Test
     void keepsAmpersandsInAddresses() {
         assertTokens("<a href='?a=1&copy=2&amp;b&lt'>", "<a href=?a=1&copy=2&b<>");
+        assertTokens("<a href='&copy1&copyx&copy;x&copy/'>", "<a href=&copy1&copyx\u00a9x\u00a9/>");
     }
 
     private static void assertTokens(String source, String... expected) {

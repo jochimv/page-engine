@@ -68,6 +68,8 @@ class StyleResolverTest {
         assertEquals(10, fontSize("50%"));
         assertEquals(24, fontSize("larger"));
         assertEquals(13, fontSize("small"));
+        assertEquals(20 / 1.2, fontSize("smaller"));
+        assertEquals(16, fontSize("initial"));
         assertEquals(10_000, fontSize("99999999em"));
     }
 
@@ -75,6 +77,13 @@ class StyleResolverTest {
     void computesFontWeightAndStyle() {
         assertEquals(900, style("div { font-weight: bold }", "<div><b id=x>").fontWeight());
         assertEquals(400, style("div { font-weight: bold } p { font-weight: lighter }", "<div><p id=x>").fontWeight());
+        int[][] steps = {{100, 400, 100}, {300, 400, 100}, {400, 700, 100}, {500, 700, 100}, {600, 900, 400},
+                {700, 900, 400}, {800, 900, 700}, {950, 950, 700}};
+        for (int[] step : steps) {
+            String css = "div { font-weight: " + step[0] + " } p { font-weight: ";
+            assertEquals(step[1], style(css + "bolder }", "<div><p id=x>").fontWeight(), "bolder than " + step[0]);
+            assertEquals(step[2], style(css + "lighter }", "<div><p id=x>").fontWeight(), "lighter than " + step[0]);
+        }
         assertTrue(style("", "<h1 id=x>").bold());
         assertFalse(style("p { font-weight: 500 }", "<p id=x>").bold());
         assertTrue(style("", "<em><p id=x>").italic());
@@ -93,6 +102,9 @@ class StyleResolverTest {
         assertEquals(new Border(3, Border.Line.SOLID, 0xff0000), border("color: red; border: solid"));
         assertEquals(new Border(1, Border.Line.DASHED, 0), border("border: 0.3px dashed"));
         assertEquals(new Border(2, Border.Line.SOLID, 0), border("border: 2.9px solid"));
+        assertEquals(new Border(1, Border.Line.SOLID, 0), border("border: 1px solid"));
+        assertEquals(new Border(0, Border.Line.SOLID, 0), border("border: 0 solid"));
+        assertEquals(new Border(0, Border.Line.HIDDEN, 0), border("border: 3px hidden"));
         assertEquals(new Border(0, Border.Line.NONE, 0x0000ff), border("border: 5px blue"));
         assertEquals(new Border(5, Border.Line.SOLID, null), border("border: thick solid transparent"));
     }

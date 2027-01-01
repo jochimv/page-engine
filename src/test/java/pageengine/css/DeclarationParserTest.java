@@ -32,6 +32,17 @@ class DeclarationParserTest {
     }
 
     @Test
+    void readsValuesAtTheLimits() {
+        assertDeclarations("font-weight: 1", "font-weight 1.0");
+        assertDeclarations("font-weight: 1000", "font-weight 1000.0");
+        assertDeclarations("font-weight: 1001", "");
+        assertDeclarations("width: 0%", "width 0.0%");
+        assertDeclarations("width: 0em", "width 0.0em");
+        assertDeclarations("width: -1%", "");
+        assertDeclarations("line-height: 0", "line-height 0.0");
+    }
+
+    @Test
     void readsColors() {
         assertDeclarations("color: Red", "color #ff0000");
         assertDeclarations("color: #1aF", "color #11aaff");

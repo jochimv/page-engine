@@ -49,6 +49,14 @@ class HtmlParserTest {
     }
 
     @Test
+    void closesHeadingsAndOptions() {
+        assertBody("<h1>a</h1><h2>b</h2>", "<h1>a<h2>b</h2>");
+        assertBody("<h1>a<i>b<h2>c</h2></i></h1>", "<h1>a<i>b<h2>c</h2>");
+        assertBody("<select><option>a</option><option>b</option></select>", "<select><option>a<option>b</select>");
+        assertBody("<table><thead></thead><tbody><tr></tr></tbody></table>", "<table><thead><tbody><tr></table>");
+    }
+
+    @Test
     void doesNotPutContentIntoVoidElements() {
         assertBody("a<br></br>b<hr></hr>c", "a<br>b<hr/>c");
     }
@@ -58,6 +66,8 @@ class HtmlParserTest {
         assertBody("<div>a<p></p>b</div>c", "<div>a</span></p>b</div></div>c");
         assertBody("<b>a<div>bc</div></b>", "<b>a<div>b</b>c</div>");
         assertBody("<h1>a</h1>b", "<h1>a</h2>b");
+        assertBody("a<br></br>b", "a</br>b");
+        assertBody("<table><tr><td><p>a</p></td></tr></table>", "<table><tr><td></table><p>a".replace("</table>", "</div>"));
     }
 
     @Test

@@ -73,6 +73,21 @@ class ParagraphLayoutTest {
     }
 
     @Test
+    void placesLinesInsideTheBlock() {
+        Line line = lines(100, "margin-left: 10px; padding: 5px; text-align: right", "<b>t</b>a").get(0);
+        assertEquals(95 - 5.69 - 11.39, line.x(), 0.001);
+        assertEquals(5.69 + 11.39, line.width(), 0.001);
+        assertEquals(line.x(), ((Fragment.Inline) line.fragments().get(0)).x());
+        assertEquals(95 - 11.39, ((Fragment.Text) line.fragments().get(2)).x(), 0.001);
+    }
+
+    @Test
+    void keepsTheHeightOfElementsThatGoOnInTheNextLine() {
+        List<Line> lines = lines(20, "", "a <b style='line-height:50px'>a a</b> a");
+        assertEquals(List.of(24.0, 50.0, 50.0, 24.0), lines.stream().map(Line::height).toList());
+    }
+
+    @Test
     void justifiesAllLinesButTheLast() {
         Line[] lines = lines(100, "text-align: justify", "aaa aaa aaa aaa a<br>a a").toArray(Line[]::new);
         assertEquals(100, lines[0].width(), 0.001);

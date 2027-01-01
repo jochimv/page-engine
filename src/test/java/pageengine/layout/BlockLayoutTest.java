@@ -22,6 +22,12 @@ class BlockLayoutTest {
     }
 
     @Test
+    void addsEveryEdgeOnItsOwnSide() {
+        assertBoxes("a 4,1 394x30, b 23,10 361x10", "<div id=a style='border:solid;border-width:2px 3px 4px 5px;"
+                + "margin:1px 2px 3px 4px;padding:7px 11px 7px 14px'><div id=b style='height:10px'></div></div>");
+    }
+
+    @Test
     void usesTheGivenWidth() {
         assertBoxes("a 0,0 120x0, b 10,0 50x0",
                 "<div id=a style='width:100px;padding:0 10px'><div id=b style='width:50%'></div></div>");
