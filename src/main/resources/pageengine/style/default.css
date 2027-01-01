@@ -1,0 +1,33 @@
+address, article, aside, blockquote, body, center, dd, details, dialog, dir, div, dl, dt, fieldset, figcaption, figure,
+footer, form, h1, h2, h3, h4, h5, h6, header, hgroup, hr, html, legend, li, main, menu, nav, ol, p, pre, search, section,
+summary, ul { display: block }
+
+/* Tables and their rows are not laid out as tables, but their text should not run together. */
+caption, table, tbody, tfoot, thead, tr { display: block }
+
+base, datalist, head, link, meta, noembed, noframes, param, script, style, template, title { display: none }
+
+body { margin: 8px }
+blockquote, figure { margin: 1em 40px }
+dd { margin-left: 40px }
+dir, dl, menu, ol, p, pre, ul { margin: 1em 0 }
+dir, menu, ol, ul { padding-left: 40px }
+ol ol, ol ul, ul ol, ul ul { margin-top: 0; margin-bottom: 0 }
+center { text-align: center }
+
+h1, h2, h3, h4, h5, h6 { font-weight: bold }
+h1 { font-size: 2em; margin: 0.67em 0 }
+h2 { font-size: 1.5em; margin: 0.83em 0 }
+h3 { font-size: 1.17em; margin: 1em 0 }
+h4 { margin: 1.33em 0 }
+h5 { font-size: 0.83em; margin: 1.67em 0 }
+h6 { font-size: 0.67em; margin: 2.33em 0 }
+
+address, cite, dfn, em, i, var { font-style: italic }
+b, strong { font-weight: bolder }
+th { font-weight: bold }
+big { font-size: larger }
+small, sub, sup { font-size: smaller }
+mark { background-color: yellow; color: black }
+
+hr { margin: 0.5em auto; border: 1px inset gray; color: gray }

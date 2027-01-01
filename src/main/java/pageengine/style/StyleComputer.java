@@ -1,0 +1,168 @@
+package pageengine.style;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import pageengine.css.Property;
+import pageengine.css.Value;
+
+/** Turns the winning declarations of one element into its style. */
+final class StyleComputer {
+
+    private static final Set<Property> INHERITED = Set.of(Property.COLOR, Property.FONT_SIZE, Property.FONT_WEIGHT,
+            Property.FONT_STYLE, Property.LINE_HEIGHT, Property.TEXT_ALIGN);
+    private static final Map<String, Integer> FONT_SIZES = Map.of("xx-small", 9, "x-small", 10, "small", 13,
+            "medium", 16, "large", 18, "x-large", 24, "xx-large", 32);
+    private static final Map<String, Integer> BORDER_WIDTHS = Map.of("thin", 1, "medium", 3, "thick", 5);
+
+    private static final double MAX_FONT_SIZE = 10_000;
+    /** Keeps sums of sizes far away from the point where numbers lose their fractions. */
+    private static final double MAX_SIZE = 30_000_000;
+
+    private final Map<Property, Value> values;
+    private final Style parent;
+    private final double fontSize;
+    private final int color;
+
+    private StyleComputer(Map<Property, Value> values, Style parent) {
+        this.values = values;
+        this.parent = parent;
+        fontSize = Math.min(compute(Property.FONT_SIZE, Style::fontSize, this::fontSize), MAX_FONT_SIZE);
+        color = compute(Property.COLOR, Style::color,
+                value -> value instanceof Value.Color written ? written.rgb() : parent.color());
+    }
+
+    static Style compute(Map<Property, Value> values, Style parent) {
+        return new StyleComputer(values, parent).compute();
+    }
+
+    private Style compute() {
+        return new Style(
+                compute(Property.DISPLAY, Style::display, value -> keyword(value, Style.Display.class)),
+                compute(Property.WIDTH, Style::width, this::size),
+                compute(Property.HEIGHT, Style::height, this::size),
+                new Sides<>(
+                        compute(Property.MARGIN_TOP, style -> style.margin().top(), this::size),
+                        compute(Property.MARGIN_RIGHT, style -> style.margin().right(), this::size),
+                        compute(Property.MARGIN_BOTTOM, style -> style.margin().bottom(), this::size),
+                        compute(Property.MARGIN_LEFT, style -> style.margin().left(), this::size)),
+                new Sides<>(
+                        compute(Property.PADDING_TOP, style -> style.padding().top(), this::size),
+                        compute(Property.PADDING_RIGHT, style -> style.padding().right(), this::size),
+                        compute(Property.PADDING_BOTTOM, style -> style.padding().bottom(), this::size),
+                        compute(Property.PADDING_LEFT, style -> style.padding().left(), this::size)),
+                new Sides<>(
+                        border(Property.BORDER_TOP_WIDTH, Property.BORDER_TOP_STYLE, Property.BORDER_TOP_COLOR,
+                                style -> style.border().top()),
+                        border(Property.BORDER_RIGHT_WIDTH, Property.BORDER_RIGHT_STYLE, Property.BORDER_RIGHT_COLOR,
+                                style -> style.border().right()),
+                        border(Property.BORDER_BOTTOM_WIDTH, Property.BORDER_BOTTOM_STYLE, Property.BORDER_BOTTOM_COLOR,
+                                style -> style.border().bottom()),
+                        border(Property.BORDER_LEFT_WIDTH, Property.BORDER_LEFT_STYLE, Property.BORDER_LEFT_COLOR,
+                                style -> style.border().left())),
+                color,
+                compute(Property.BACKGROUND_COLOR, Style::backgroundColor, this::colorOrTransparent),
+                fontSize,
+                compute(Property.FONT_WEIGHT, Style::fontWeight, this::fontWeight),
+                compute(Property.FONT_STYLE, Style::italic, value -> !value.equals(new Value.Keyword("normal"))),
+                compute(Property.LINE_HEIGHT, Style::lineHeight, this::lineHeight),
+                compute(Property.TEXT_ALIGN, Style::textAlign, value -> keyword(value, Style.TextAlign.class)));
+    }
+
+    private <T> T compute(Property property, Function<Style, T> part, Function<Value, T> convert) {
+        Value value = values.get(property);
+        if (value == null) {
+            return part.apply(INHERITED.contains(property) ? parent : Style.INITIAL);
+        }
+        if (value.equals(new Value.Keyword("inherit"))) {
+            return part.apply(parent);
+        }
+        if (value.equals(new Value.Keyword("initial"))) {
+            return part.apply(Style.INITIAL);
+        }
+        return convert.apply(value);
+    }
+
+    private static <E extends Enum<E>> E keyword(Value value, Class<E> type) {
+        return Enum.valueOf(type, ((Value.Keyword) value).name().toUpperCase(Locale.ROOT));
+    }
+
+    private Size size(Value value) {
+        return switch (value) {
+            case Value.Px px -> new Size.Px(limit(px.amount()));
+            case Value.Em em -> new Size.Px(limit(em.amount() * fontSize));
+            case Value.Percentage percentage -> new Size.Percentage(limit(percentage.amount()));
+            default -> Size.AUTO;
+        };
+    }
+
+    private static double limit(double size) {
+        return Math.clamp(size, -MAX_SIZE, MAX_SIZE);
+    }
+
+    private Border border(Property width, Property line, Property borderColor, Function<Style, Border> side) {
+        Border.Line computedLine =
+                compute(line, style -> side.apply(style).line(), value -> keyword(value, Border.Line.class));
+        boolean visible = computedLine != Border.Line.NONE && computedLine != Border.Line.HIDDEN;
+        // Without a width of its own, a visible border is as wide as the keyword "medium".
+        int computedWidth = isInitial(width) ? BORDER_WIDTHS.get("medium")
+                : compute(width, style -> side.apply(style).width(), this::borderWidth);
+        Integer computedColor = isInitial(borderColor) ? (Integer) color
+                : compute(borderColor, style -> side.apply(style).color(), this::colorOrTransparent);
+        return new Border(visible ? computedWidth : 0, computedLine, computedColor);
+    }
+
+    private boolean isInitial(Property property) {
+        Value value = values.get(property);
+        return value == null || value.equals(new Value.Keyword("initial"));
+    }
+
+    /** Borders are whole pixels wide, and never disappear because they are thin. */
+    private int borderWidth(Value value) {
+        if (value instanceof Value.Keyword keyword) {
+            return BORDER_WIDTHS.get(keyword.name());
+        }
+        double width = size(value).toPx(0);
+        return width > 0 && width < 1 ? 1 : (int) width;
+    }
+
+    private Integer colorOrTransparent(Value value) {
+        if (value instanceof Value.Color written) {
+            return written.rgb();
+        }
+        return value.equals(new Value.Keyword("currentcolor")) ? (Integer) color : null;
+    }
+
+    private double fontSize(Value value) {
+        return switch (value) {
+            case Value.Px px -> px.amount();
+            case Value.Em em -> em.amount() * parent.fontSize();
+            case Value.Percentage percentage -> percentage.amount() / 100 * parent.fontSize();
+            case Value.Keyword(String name) when name.equals("larger") -> parent.fontSize() * 1.2;
+            case Value.Keyword(String name) when name.equals("smaller") -> parent.fontSize() / 1.2;
+            case Value.Keyword(String name) -> FONT_SIZES.get(name);
+            default -> throw new IllegalArgumentException("Not a font size: " + value);
+        };
+    }
+
+    private int fontWeight(Value value) {
+        int inherited = parent.fontWeight();
+        return switch (value) {
+            case Value.Number number -> (int) number.amount();
+            case Value.Keyword(String name) when name.equals("bolder") ->
+                    inherited < 350 ? 400 : inherited < 550 ? 700 : Math.max(900, inherited);
+            case Value.Keyword(String name) when name.equals("lighter") ->
+                    inherited < 550 ? Math.min(100, inherited) : inherited < 750 ? 400 : 700;
+            default -> value.equals(new Value.Keyword("bold")) ? 700 : 400;
+        };
+    }
+
+    private LineHeight lineHeight(Value value) {
+        return switch (value) {
+            case Value.Number number -> new LineHeight.Factor(Math.min(number.amount(), MAX_SIZE));
+            case Value.Keyword normal -> new LineHeight.Normal();
+            default -> new LineHeight.Px(size(value).toPx(fontSize));
+        };
+    }
+}
