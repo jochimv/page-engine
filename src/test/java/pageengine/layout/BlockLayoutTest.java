@@ -87,6 +87,12 @@ class BlockLayoutTest {
     }
 
     @Test
+    void neverGetsANegativeHeight() {
+        assertBoxes("a 0,0 400x1, b 0,-19 400x10, c 0,1 400x5", "<div id=a style='border-top:1px solid'>"
+                + "<div id=b style='margin-top:-20px;height:10px'></div></div><div id=c style='height:5px'></div>");
+    }
+
+    @Test
     void doesNotCollapseTheMarginsOfTheRoot() {
         assertBoxes("h 5,5 390x40, b 15,15 370x20",
                 "<html id=h style='margin:5px'><body id=b style='margin:10px'><div style='height:20px'></div>");

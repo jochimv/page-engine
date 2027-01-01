@@ -62,8 +62,9 @@ public final class BlockLayout {
             flow.applyMargins();
         }
         if (box.hasTop()) {
-            double contentBottom = Double.isNaN(givenHeight) ? flow.y() : box.y() + topEdge + givenHeight;
-            box.setHeight(contentBottom + bottomEdge - box.y());
+            // Negative margins can move the end of the content above its start.
+            double contentHeight = Double.isNaN(givenHeight) ? Math.max(0, flow.y() - box.y() - topEdge) : givenHeight;
+            box.setHeight(topEdge + contentHeight + bottomEdge);
             flow.moveTo(box.y() + box.height());
         } else if (parent.hasTop()) {
             flow.placeWaitingBlocks();
