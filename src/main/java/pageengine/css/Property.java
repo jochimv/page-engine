@@ -1,0 +1,29 @@
+package pageengine.css;
+
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/** The properties that the engine knows, without the shorthands. */
+public enum Property {
+    DISPLAY, WIDTH, HEIGHT,
+    MARGIN_TOP, MARGIN_RIGHT, MARGIN_BOTTOM, MARGIN_LEFT,
+    PADDING_TOP, PADDING_RIGHT, PADDING_BOTTOM, PADDING_LEFT,
+    BORDER_TOP_WIDTH, BORDER_RIGHT_WIDTH, BORDER_BOTTOM_WIDTH, BORDER_LEFT_WIDTH,
+    BORDER_TOP_STYLE, BORDER_RIGHT_STYLE, BORDER_BOTTOM_STYLE, BORDER_LEFT_STYLE,
+    BORDER_TOP_COLOR, BORDER_RIGHT_COLOR, BORDER_BOTTOM_COLOR, BORDER_LEFT_COLOR,
+    COLOR, BACKGROUND_COLOR, FONT_SIZE, FONT_WEIGHT, FONT_STYLE, LINE_HEIGHT, TEXT_ALIGN;
+
+    private static final Map<String, Property> BY_NAME =
+            Arrays.stream(values()).collect(Collectors.toMap(Property::cssName, property -> property));
+
+    private String cssName() {
+        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    /** Returns null if the engine does not know the property. */
+    static Property named(String name) {
+        return BY_NAME.get(name);
+    }
+}

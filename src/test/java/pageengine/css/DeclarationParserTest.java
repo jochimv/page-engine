@@ -1,0 +1,94 @@
+package pageengine.css;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+
+class DeclarationParserTest {
+
+    @Test
+    void readsSizes() {
+        assertDeclarations("width: 10px", "width 10.0px");
+        assertDeclarations("WIDTH: 1.5EM", "width 1.5em");
+        assertDeclarations("height: 50%", "height 50.0%");
+        assertDeclarations("margin-left: -5px", "margin-left -5.0px");
+        assertDeclarations("margin-top: AUTO", "margin-top auto");
+        assertDeclarations("padding-top: 0", "padding-top 0.0px");
+        assertDeclarations("line-height: 1.5", "line-height 1.5");
+    }
+
+    @Test
+    void dropsValuesThatAreNotAllowed() {
+        for (String declaration : List.of("width: -1px", "width: 10", "width: 10pt", "width: 1px 2px", "width:", "width: red",
+                "padding: auto", "padding: -1px", "padding: 1px 1px 1px 1px 1px", "border-top-width: 10%", "font-size: -1em",
+                "display: flex", "font-weight: 0", "font-weight: heavy", "text-align: middle", "margin: 1px inherit",
+                "color: transparent", "float: left", "line-height: -1", "border: 1px 2px", "border: solid inherit",
+                "width: 1px !significant", "width: !important")) {
+            assertDeclarations(declaration, "");
+        }
+    }
+
+    @Test
+    void readsColors() {
+        assertDeclarations("color: Red", "color #ff0000");
+        assertDeclarations("color: #1aF", "color #11aaff");
+        assertDeclarations("color: #a0b1c2", "color #a0b1c2");
+        assertDeclarations("color: rgb(1, 2,300)", "color #0102ff");
+        assertDeclarations("color: RGB(100%, 50%, -5%)", "color #ff8000");
+        assertDeclarations("background-color: transparent", "background-color transparent");
+        for (String color : List.of("#12", "#12345", "#ggg", "rgb(1,2)", "rgb(1,2,3,4)", "rgb(1,2%,3)", "rgb(a,b,c)", "nocolor")) {
+            assertDeclarations("color: " + color, "");
+        }
+    }
+
+    @Test
+    void spreadsValuesOverTheSides() {
+        assertDeclarations("margin: 1px", "margin-top 1.0px, margin-right 1.0px, margin-bottom 1.0px, margin-left 1.0px");
+        assertDeclarations("margin: 1px 2px", "margin-top 1.0px, margin-right 2.0px, margin-bottom 1.0px, margin-left 2.0px");
+        assertDeclarations("padding: 1px 2px 3px",
+                "padding-top 1.0px, padding-right 2.0px, padding-bottom 3.0px, padding-left 2.0px");
+        assertDeclarations("border-style: solid none dotted double", "border-top-style solid, border-right-style none, "
+                + "border-bottom-style dotted, border-left-style double");
+        assertDeclarations("margin: inherit",
+                "margin-top inherit, margin-right inherit, margin-bottom inherit, margin-left inherit");
+    }
+
+    @Test
+    void readsBorderPartsInAnyOrder() {
+        assertDeclarations("border-top: red solid 2px",
+                "border-top-width 2.0px, border-top-style solid, border-top-color #ff0000");
+        assertDeclarations("border-left: dashed",
+                "border-left-width initial, border-left-style dashed, border-left-color initial");
+        assertEquals(12, parse("border: thin solid rgb(1, 2, 3)").size());
+    }
+
+    @Test
+    void readsImportant() {
+        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Px(1), true)), parse("width: 1px ! IMPORTANT"));
+    }
+
+    private static void assertDeclarations(String written, String expected) {
+        assertEquals(expected,
+                parse(written).stream().map(DeclarationParserTest::write).collect(Collectors.joining(", ")), written);
+    }
+
+    private static List<Declaration> parse(String written) {
+        String[] parts = written.split(":", 2);
+        return DeclarationParser.parse(parts[0], CssTokenizer.tokenize(parts[1]));
+    }
+
+    private static String write(Declaration declaration) {
+        return declaration.property().name().toLowerCase(Locale.ROOT).replace('_', '-') + " "
+                + switch (declaration.value()) {
+                    case Value.Keyword keyword -> keyword.name();
+                    case Value.Px px -> px.amount() + "px";
+                    case Value.Em em -> em.amount() + "em";
+                    case Value.Percentage percentage -> percentage.amount() + "%";
+                    case Value.Number number -> String.valueOf(number.amount());
+                    case Value.Color color -> "#%06x".formatted(color.rgb());
+                };
+    }
+}

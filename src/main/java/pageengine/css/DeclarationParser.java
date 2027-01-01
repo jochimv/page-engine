@@ -1,0 +1,134 @@
+package pageengine.css;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import pageengine.css.CssToken.Type;
+
+/** Turns one written declaration into declarations of single properties, which are more than one for a shorthand. */
+final class DeclarationParser {
+
+    private static final List<String> SIDES = List.of("top", "right", "bottom", "left");
+    private static final Set<String> FOR_ALL_PROPERTIES = Set.of("inherit", "initial");
+
+    private DeclarationParser() {
+    }
+
+    /** Returns an empty list if the property is not known or the value is not allowed. */
+    static List<Declaration> parse(String writtenName, List<CssToken> value) {
+        String name = writtenName.toLowerCase(Locale.ROOT);
+        List<List<CssToken>> components = components(value);
+        boolean important = removeImportant(components);
+        Map<Property, Value> values = new LinkedHashMap<>();
+        boolean valid = !components.isEmpty() && readValues(name, components, values);
+        if (!valid) {
+            return List.of();
+        }
+        return values.entrySet().stream()
+                .map(entry -> new Declaration(entry.getKey(), entry.getValue(), important))
+                .toList();
+    }
+
+    /** Splits at spaces, but keeps functions together, and lets every other token stand for itself. */
+    private static List<List<CssToken>> components(List<CssToken> value) {
+        List<List<CssToken>> components = new ArrayList<>();
+        int position = 0;
+        while (position < value.size()) {
+            int end = TokenLists.endOfComponent(value, position);
+            if (!value.get(position).is(Type.SPACE)) {
+                components.add(value.subList(position, end));
+            }
+            position = end;
+        }
+        return components;
+    }
+
+    private static boolean removeImportant(List<List<CssToken>> components) {
+        int size = components.size();
+        boolean important = size >= 2 && components.get(size - 2).get(0).isSign("!")
+                && components.get(size - 1).get(0).isIdent("important");
+        if (important) {
+            components.subList(size - 2, size).clear();
+        }
+        return important;
+    }
+
+    private static boolean readValues(String name, List<List<CssToken>> components, Map<Property, Value> values) {
+        return switch (name) {
+            case "margin", "padding" -> readSides(name + "-%s", components, values);
+            case "border-width", "border-style", "border-color" ->
+                    readSides(name.replace("border-", "border-%s-"), components, values);
+            case "border" -> readBorder(SIDES, components, values);
+            case "border-top", "border-right", "border-bottom", "border-left" ->
+                    readBorder(List.of(name.substring("border-".length())), components, values);
+            default -> {
+                Property property = Property.named(name);
+                yield property != null && components.size() == 1 && put(property, components.get(0), values);
+            }
+        };
+    }
+
+    /** One value is for all sides, two for vertical and horizontal, three for top, horizontal and bottom. */
+    private static boolean readSides(String pattern, List<List<CssToken>> components, Map<Property, Value> values) {
+        int count = components.size();
+        if (count > 4) {
+            return false;
+        }
+        int[] component = {0, count > 1 ? 1 : 0, count > 2 ? 2 : 0, count > 3 ? 3 : count > 1 ? 1 : 0};
+        for (int side = 0; side < 4; side++) {
+            Property property = Property.named(pattern.formatted(SIDES.get(side)));
+            boolean forAll = globalValue(components.get(component[side])) != null;
+            if ((forAll && count > 1) || !put(property, components.get(component[side]), values)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Reads width, style and color in any order. What is missing gets its initial value. */
+    private static boolean readBorder(List<String> sides, List<List<CssToken>> components, Map<Property, Value> values) {
+        List<String> parts = new ArrayList<>(List.of("width", "style", "color"));
+        Value forAll = components.size() == 1 ? globalValue(components.get(0)) : null;
+        for (String side : sides) {
+            for (String part : parts) {
+                values.put(Property.named("border-" + side + "-" + part),
+                        forAll != null ? forAll : new Value.Keyword("initial"));
+            }
+        }
+        if (forAll != null) {
+            return true;
+        }
+        for (List<CssToken> component : components) {
+            String found = null;
+            for (String part : parts) {
+                Value value = ValueParser.parse(Property.named("border-top-" + part), component);
+                if (value != null) {
+                    found = part;
+                    sides.forEach(side -> values.put(Property.named("border-" + side + "-" + part), value));
+                    break;
+                }
+            }
+            if (!parts.remove(found)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean put(Property property, List<CssToken> component, Map<Property, Value> values) {
+        Value value = globalValue(component);
+        if (value == null) {
+            value = ValueParser.parse(property, component);
+        }
+        values.put(property, value);
+        return value != null;
+    }
+
+    private static Value globalValue(List<CssToken> component) {
+        String name = component.get(0).text().toLowerCase(Locale.ROOT);
+        return component.get(0).is(Type.IDENT) && FOR_ALL_PROPERTIES.contains(name) ? new Value.Keyword(name) : null;
+    }
+}

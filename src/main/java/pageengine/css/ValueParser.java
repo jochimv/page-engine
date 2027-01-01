@@ -1,0 +1,154 @@
+package pageengine.css;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import pageengine.css.CssToken.Type;
+
+/** Reads single values. Everything here returns null if the value is not allowed for the property. */
+final class ValueParser {
+
+    private static final Map<String, Integer> COLORS = loadColors();
+    private static final Set<String> BORDER_STYLES = Set.of("none", "hidden", "dotted", "dashed", "solid", "double",
+            "groove", "ridge", "inset", "outset");
+    private static final Set<String> FONT_SIZES = Set.of("xx-small", "x-small", "small", "medium", "large", "x-large",
+            "xx-large", "smaller", "larger");
+
+    private ValueParser() {
+    }
+
+    /** @param component the tokens of one value: a single token, or a function up to its closing bracket */
+    static Value parse(Property property, List<CssToken> component) {
+        return switch (property) {
+            case DISPLAY -> keyword(component, Set.of("block", "inline", "none"));
+            case WIDTH, HEIGHT -> firstOf(keyword(component, Set.of("auto")), notNegative(size(component)));
+            case MARGIN_TOP, MARGIN_RIGHT, MARGIN_BOTTOM, MARGIN_LEFT ->
+                    firstOf(keyword(component, Set.of("auto")), size(component));
+            case PADDING_TOP, PADDING_RIGHT, PADDING_BOTTOM, PADDING_LEFT -> notNegative(size(component));
+            case BORDER_TOP_WIDTH, BORDER_RIGHT_WIDTH, BORDER_BOTTOM_WIDTH, BORDER_LEFT_WIDTH ->
+                    firstOf(keyword(component, Set.of("thin", "medium", "thick")), notNegative(length(component)));
+            case BORDER_TOP_STYLE, BORDER_RIGHT_STYLE, BORDER_BOTTOM_STYLE, BORDER_LEFT_STYLE ->
+                    keyword(component, BORDER_STYLES);
+            case BORDER_TOP_COLOR, BORDER_RIGHT_COLOR, BORDER_BOTTOM_COLOR, BORDER_LEFT_COLOR, BACKGROUND_COLOR ->
+                    firstOf(keyword(component, Set.of("transparent", "currentcolor")), color(component));
+            case COLOR -> firstOf(keyword(component, Set.of("currentcolor")), color(component));
+            case FONT_SIZE -> firstOf(keyword(component, FONT_SIZES), notNegative(size(component)));
+            case FONT_WEIGHT -> firstOf(keyword(component, Set.of("normal", "bold", "bolder", "lighter")),
+                    fontWeight(component));
+            case FONT_STYLE -> keyword(component, Set.of("normal", "italic", "oblique"));
+            case LINE_HEIGHT -> firstOf(keyword(component, Set.of("normal")),
+                    notNegative(firstOf(number(component), size(component))));
+            case TEXT_ALIGN -> keyword(component, Set.of("left", "right", "center", "justify"));
+        };
+    }
+
+    private static Value firstOf(Value first, Value second) {
+        return first != null ? first : second;
+    }
+
+    private static Value keyword(List<CssToken> component, Set<String> allowed) {
+        String name = component.get(0).text().toLowerCase(Locale.ROOT);
+        return component.get(0).is(Type.IDENT) && allowed.contains(name) ? new Value.Keyword(name) : null;
+    }
+
+    /** A length or a percentage. */
+    private static Value size(List<CssToken> component) {
+        CssToken token = component.get(0);
+        return token.is(Type.PERCENTAGE) ? new Value.Percentage(token.number()) : length(component);
+    }
+
+    private static Value length(List<CssToken> component) {
+        CssToken token = component.get(0);
+        if (token.is(Type.NUMBER) && token.number() == 0) {
+            return new Value.Px(0);
+        }
+        if (!token.is(Type.DIMENSION)) {
+            return null;
+        }
+        return switch (token.unit()) {
+            case "px" -> new Value.Px(token.number());
+            case "em" -> new Value.Em(token.number());
+            default -> null;
+        };
+    }
+
+    private static Value number(List<CssToken> component) {
+        CssToken token = component.get(0);
+        return token.is(Type.NUMBER) ? new Value.Number(token.number()) : null;
+    }
+
+    private static Value fontWeight(List<CssToken> component) {
+        return number(component) instanceof Value.Number weight && weight.amount() >= 1 && weight.amount() <= 1000
+                ? weight : null;
+    }
+
+    private static Value notNegative(Value value) {
+        boolean negative = switch (value) {
+            case Value.Px px -> px.amount() < 0;
+            case Value.Em em -> em.amount() < 0;
+            case Value.Percentage percentage -> percentage.amount() < 0;
+            case Value.Number number -> number.amount() < 0;
+            case null, default -> false;
+        };
+        return negative ? null : value;
+    }
+
+    private static Value color(List<CssToken> component) {
+        CssToken token = component.get(0);
+        Integer rgb = switch (token.type()) {
+            case IDENT -> COLORS.get(token.text().toLowerCase(Locale.ROOT));
+            case ID, HASH -> hexColor(token.text());
+            case FUNCTION -> token.text().equalsIgnoreCase("rgb") ? rgbFunction(component) : null;
+            default -> null;
+        };
+        return rgb == null ? null : new Value.Color(rgb);
+    }
+
+    private static Integer hexColor(String digits) {
+        if (!digits.matches("[0-9a-fA-F]{3}|[0-9a-fA-F]{6}")) {
+            return null;
+        }
+        return Integer.parseInt(digits.length() == 3 ? digits.replaceAll(".", "$0$0") : digits, 16);
+    }
+
+    /** Reads {@code rgb(1, 2, 3)} and {@code rgb(10%, 20%, 30%)}. */
+    private static Integer rgbFunction(List<CssToken> component) {
+        List<CssToken> parts = new ArrayList<>(component.subList(1, component.size()));
+        parts.removeIf(token -> token.is(Type.SPACE));
+        if (parts.size() == 6 && parts.get(5).isSign(")")) {
+            parts.remove(5);
+        }
+        if (parts.size() != 5 || !parts.get(1).isSign(",") || !parts.get(3).isSign(",")) {
+            return null;
+        }
+        Type type = parts.get(0).type();
+        int rgb = 0;
+        for (int i = 0; i < 5; i += 2) {
+            CssToken part = parts.get(i);
+            if (part.type() != type || (type != Type.NUMBER && type != Type.PERCENTAGE)) {
+                return null;
+            }
+            double amount = type == Type.NUMBER ? part.number() : part.number() * 255 / 100;
+            rgb = rgb << 8 | (int) Math.round(Math.clamp(amount, 0, 255));
+        }
+        return rgb;
+    }
+
+    private static Map<String, Integer> loadColors() {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                ValueParser.class.getResourceAsStream("colors.txt"), StandardCharsets.UTF_8))) {
+            return reader.lines().map(line -> line.split(" "))
+                    .collect(Collectors.toMap(parts -> parts[0], parts -> Integer.valueOf(parts[1], 16)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}
