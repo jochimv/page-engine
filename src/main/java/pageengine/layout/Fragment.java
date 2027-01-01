@@ -2,6 +2,7 @@ package pageengine.layout;
 
 import pageengine.html.Element;
 import pageengine.style.Border;
+import pageengine.style.Effects;
 import pageengine.style.ListStyle;
 import pageengine.style.Sides;
 import pageengine.style.Style;
@@ -57,6 +58,10 @@ public sealed interface Fragment {
         @Override
         public Inline movedBy(double dx, double dy) {
             return new Inline(element, style, x + dx, y + dy, width, height, start, end);
+        }
+
+        public Effects.Corners visibleCorners() {
+            return style.effects().corners().only(start, end);
         }
 
         /** The border without the left or right side if the element goes on in another line. */

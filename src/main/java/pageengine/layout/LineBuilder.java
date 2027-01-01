@@ -131,7 +131,7 @@ final class LineBuilder {
                 case Piece.Box(InlineItem.Box(BlockBox box), double width) -> {
                     double above = box.baseline();
                     addPlace(baselines.add(box.style().verticalAlign(), above,
-                            box.outerHeight() - above, parentStyle, parent));
+                            box.bottomWithMargin() - above, parentStyle, parent));
                 }
                 default -> {
                 }

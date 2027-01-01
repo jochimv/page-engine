@@ -72,32 +72,40 @@ public final class BlockBox implements Content {
         return null;
     }
 
-    /** The last line in the box, or null. */
-    Line lastLine() {
-        for (int i = contents.size() - 1; i >= 0; i--) {
-            Line line = switch (contents.get(i)) {
-                case BlockBox child -> child.lastLine();
-                case Paragraph paragraph ->
-                        paragraph.lines().isEmpty() ? null : paragraph.lines().get(paragraph.lines().size() - 1);
-            };
-            if (line != null) {
-                return line;
-            }
-        }
-        return null;
-    }
-
     /**
      * The distance from the upper end of the top margin to the baseline of a box that stands in a line: the baseline of its
      * last line or, without any line, the lower end of the bottom margin. The box has to be laid out at the position zero.
      */
     double baseline() {
-        Line last = lastLine();
-        return last == null ? outerHeight() : last.baseline();
+        double last = lastBaseline();
+        return Double.isNaN(last) ? bottomWithMargin() : last;
     }
 
-    /** The height with the margins of a box that is laid out at the position zero. */
-    double outerHeight() {
+    /** The baseline of the last line, or NaN. A box that hides what does not fit counts as a line of its own. */
+    private double lastBaseline() {
+        if (hidesOverflow()) {
+            return bottomWithMargin();
+        }
+        for (int i = contents.size() - 1; i >= 0; i--) {
+            double baseline = switch (contents.get(i)) {
+                case BlockBox child -> child.lastBaseline();
+                case Paragraph paragraph -> paragraph.lines().isEmpty() ? Double.NaN
+                        : paragraph.lines().get(paragraph.lines().size() - 1).baseline();
+            };
+            if (!Double.isNaN(baseline)) {
+                return baseline;
+            }
+        }
+        return Double.NaN;
+    }
+
+    /** What hangs over the edges of the root element or the body only ends at the edge of the picture. */
+    public boolean hidesOverflow() {
+        return style.effects().hidesOverflow() && !element.name().equals("html") && !element.name().equals("body");
+    }
+
+    /** The lower end of the bottom margin. For a box that is laid out at the position zero, this is its whole height. */
+    double bottomWithMargin() {
         return y + height + marginBottom;
     }
 

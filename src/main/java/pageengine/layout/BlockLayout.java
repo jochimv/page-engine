@@ -32,7 +32,7 @@ public final class BlockLayout {
     private static double layOutInLine(BlockBox box, double availableWidth, double availableHeight) {
         Sides<Size> margin = box.style().margin();
         new BlockLayout().layOutBlock(box, null, 0, availableWidth, availableHeight);
-        box.setMarginBottom(margin.bottom().toPx(availableWidth));
+
         return box.x() + box.width() + margin.right().toPx(availableWidth);
     }
 
@@ -56,7 +56,9 @@ public final class BlockLayout {
 
         flow.addMargin(style.margin().top().toPx(availableWidth));
         flow.startBlock(box);
-        if (parent == null || topEdge > 0) {
+        // Margins inside of a box that hides what does not fit stay inside.
+        boolean separate = parent == null || box.hidesOverflow();
+        if (separate || topEdge > 0) {
             flow.moveTo(flow.applyMargins() + topEdge);
         }
         for (Content content : box.contents()) {
@@ -70,7 +72,8 @@ public final class BlockLayout {
             makeRoomForMarker(box, topEdge);
             box.placeMarker(box.x() + leftEdge);
         }
-        placeBottom(box, parent, topEdge, heights, bottomEdge);
+        placeBottom(box, parent, separate, topEdge, heights, bottomEdge);
+        box.setMarginBottom(style.margin().bottom().toPx(availableWidth));
         flow.addMargin(style.margin().bottom().toPx(availableWidth));
     }
 
@@ -93,10 +96,11 @@ public final class BlockLayout {
     }
 
     /** Finds the height of the box after its content, and decides which margins collapse through its bottom edge. */
-    private void placeBottom(BlockBox box, BlockBox parent, double topEdge, Limits heights, double bottomEdge) {
+    private void placeBottom(BlockBox box, BlockBox parent, boolean separate, double topEdge, Limits heights,
+            double bottomEdge) {
         boolean given = heights.isGiven();
         double smallestHeight = given ? heights.given() : heights.apply(0);
-        if (box.hasTop() ? !given && (parent == null || bottomEdge > 0) : bottomEdge + smallestHeight > 0) {
+        if (box.hasTop() ? !given && (separate || bottomEdge > 0) : bottomEdge + smallestHeight > 0) {
             flow.applyMargins();
         }
         if (box.hasTop()) {

@@ -43,15 +43,15 @@ class MarkerTest {
         BlockBox item = items("<ol style='font-size:20.48px'><li><p>a</ol>").get(0);
         Fragment.Text marker = (Fragment.Text) item.marker();
         assertEquals(40 - 11.39 - 2 * 5.69, marker.x(), 0.01);
-        assertEquals(item.lastLine().baseline(), marker.baseline());
+        assertEquals(item.firstLine().baseline(), marker.baseline());
     }
 
     @Test
     void canPutMarkersIntoTheText() {
         BlockBox item = items("<ul style='list-style-position:inside;font-size:16px'><li>a</ul>").get(0);
         assertNull(item.marker());
-        List<Fragment> fragments = item.lastLine().fragments();
-        assertEquals(new Fragment.Symbol(ListStyle.Type.DISC, 0, 40, item.lastLine().baseline() - 7, 5), fragments.get(0));
+        List<Fragment> fragments = item.firstLine().fragments();
+        assertEquals(new Fragment.Symbol(ListStyle.Type.DISC, 0, 40, item.firstLine().baseline() - 7, 5), fragments.get(0));
         assertEquals(40 + 5 + 16 + 1, ((Fragment.Text) fragments.get(1)).x());
     }
 
