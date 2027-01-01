@@ -69,6 +69,12 @@ class PainterTest {
     }
 
     @Test
+    void paintsHorizontalRulesAsTwoThinLines() {
+        BufferedImage image = paint("<hr style='margin:0'>");
+        assertArrayEquals(new int[] {0x9a9a9a, 0xeeeeee}, column(image, 50, 0, 2));
+    }
+
+    @Test
     void doesNotPaintTransparentBorders() {
         BufferedImage image = paint("<div style='height:10px;border:5px solid transparent;background-color:red'></div>");
         assertBox(image, RED, 0, 0, 100, 20);
