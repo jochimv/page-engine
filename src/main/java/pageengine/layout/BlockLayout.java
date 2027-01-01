@@ -48,8 +48,7 @@ public final class BlockLayout {
         for (Content content : box.contents()) {
             switch (content) {
                 case BlockBox child -> layOutBlock(child, box, box.x() + leftEdge, contentWidth, givenHeight);
-                case Paragraph paragraph -> {
-                }
+                case Paragraph paragraph -> layOutParagraph(paragraph, style, box.x() + leftEdge, contentWidth);
             }
         }
         if (Double.isNaN(givenHeight)) {
@@ -70,6 +69,15 @@ public final class BlockLayout {
             flow.placeWaitingBlocks();
         }
         flow.addMargin(style.margin().bottom().toPx(availableWidth));
+    }
+
+    private void layOutParagraph(Paragraph paragraph, Style blockStyle, double left, double width) {
+        ParagraphLayout layout = new ParagraphLayout(paragraph, blockStyle, left, width);
+        if (layout.isVisible()) {
+            paragraph.setLines(layout.layOut(flow.applyMargins()));
+            Line last = paragraph.lines().get(paragraph.lines().size() - 1);
+            flow.moveTo(last.y() + last.height());
+        }
     }
 
     /** Returns the width of the content. */
