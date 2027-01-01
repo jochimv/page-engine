@@ -21,6 +21,8 @@ public final class BlockBox implements Content {
     private double height;
     private double marginBottom;
     private Sides<Double> edges;
+    private double offsetX;
+    private double offsetY;
     private final Marker marker;
     private Fragment placedMarker;
     private PreferredWidth preferredWidth;
@@ -152,6 +154,30 @@ public final class BlockBox implements Content {
     /** Whether the top edge is known. It is not while margins further down can still move it. */
     boolean hasTop() {
         return !Double.isNaN(y);
+    }
+
+    /** How far the box has to be moved once everything has its normal position. */
+    void setOffset(double x, double y) {
+        offsetX = x;
+        offsetY = y;
+    }
+
+    /** Moves this box and all boxes inside by their offsets. */
+    void applyOffsets() {
+        if (offsetX != 0 || offsetY != 0) {
+            moveBy(offsetX, offsetY);
+        }
+        for (Content content : contents) {
+            switch (content) {
+                case BlockBox child -> child.applyOffsets();
+                case Paragraph paragraph -> paragraph.lines().stream().flatMap(line -> line.fragments().stream())
+                        .forEach(fragment -> {
+                            if (fragment instanceof Fragment.Box(BlockBox box)) {
+                                box.applyOffsets();
+                            }
+                        });
+            }
+        }
     }
 
     void setEdges(Sides<Double> newEdges) {

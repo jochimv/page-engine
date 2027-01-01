@@ -24,6 +24,7 @@ public final class BlockLayout {
         BlockBox root = BoxTreeBuilder.build(html, files, new Viewport(viewportWidth, VIEWPORT_HEIGHT));
         if (root != null) {
             new BlockLayout().layOutBlock(root, null, 0, viewportWidth, VIEWPORT_HEIGHT);
+            root.applyOffsets();
         }
         return root;
     }
@@ -47,6 +48,9 @@ public final class BlockLayout {
         double rightEdge = style.border().right().width() + padding.right().toPx(availableWidth);
         double topEdge = style.border().top().width() + padding.top().toPx(availableWidth);
         double bottomEdge = style.border().bottom().width() + padding.bottom().toPx(availableWidth);
+        if (style.offset() != null) {
+            box.setOffset(style.offset().x(availableWidth), style.offset().y(availableHeight));
+        }
         box.setEdges(new Sides<>(topEdge, rightEdge, bottomEdge, leftEdge));
         Dimensions dimensions = box.picture() == null ? style.dimensions() : PictureSize.of(box.picture(),
                 style.dimensions(), availableWidth, availableHeight, leftEdge + rightEdge, topEdge + bottomEdge);

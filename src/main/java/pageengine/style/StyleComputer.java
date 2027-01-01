@@ -72,8 +72,10 @@ final class StyleComputer {
         if (isRoot && display != Style.Display.NONE) {
             display = Style.Display.BLOCK;
         }
+        boolean moved = compute(Property.POSITION, style -> style.offset() != null, value -> value.isKeyword("relative"));
         return new Style(
                 display,
+                moved ? offset() : null,
                 new Dimensions(
                         compute(Property.WIDTH, style -> style.dimensions().width(), this::notNegative),
                         compute(Property.MIN_WIDTH, style -> style.dimensions().minWidth(), this::notNegative),
@@ -135,6 +137,14 @@ final class StyleComputer {
                                 value -> value.isKeyword("inside"))),
                 compute(Property.CONTENT, Style::content, value -> value instanceof Value.Text(String text) ? text : null),
                 variables);
+    }
+
+    private Offset offset() {
+        return new Offset(
+                compute(Property.TOP, style -> style.offset() == null ? Size.AUTO : style.offset().top(), this::size),
+                compute(Property.RIGHT, style -> style.offset() == null ? Size.AUTO : style.offset().right(), this::size),
+                compute(Property.BOTTOM, style -> style.offset() == null ? Size.AUTO : style.offset().bottom(), this::size),
+                compute(Property.LEFT, style -> style.offset() == null ? Size.AUTO : style.offset().left(), this::size));
     }
 
     private BackgroundImage backgroundImage() {

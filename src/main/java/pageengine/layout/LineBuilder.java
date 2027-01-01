@@ -200,5 +200,9 @@ final class LineBuilder {
                 + style.padding().bottom().toPx(availableWidth);
         fragments.set(open.index(), new Fragment.Inline(item.element(), style, open.x(), open.place().baseline() - above,
                 x - open.x(), above + below, open.start(), end));
+        if (style.offset() != null) {
+            fragments.subList(open.index(), fragments.size()).replaceAll(fragment ->
+                    fragment.movedBy(style.offset().x(availableWidth), style.offset().y(Double.NaN)));
+        }
     }
 }

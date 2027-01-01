@@ -91,7 +91,7 @@ public final class Painter {
     }
 
     private static boolean isLayer(BlockBox box) {
-        return box.style().effects().opacity() < 1;
+        return box.style().effects().opacity() < 1 || box.style().offset() != null;
     }
 
     /** Draws the box with its content, and at last the layers inside of it. */

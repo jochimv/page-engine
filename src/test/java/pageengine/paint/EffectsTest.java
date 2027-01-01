@@ -170,6 +170,15 @@ class EffectsTest {
         assertColor(image, 6, 8, WHITE);
     }
 
+    @Test
+    void movedBoxesLieAboveTheOthers() {
+        BufferedImage image = paint("<div style='height:20px;background:red;position:relative;top:10px'></div>"
+                + "<div style='height:20px;background:blue'></div>");
+        assertColor(image, 50, 5, WHITE);
+        assertColor(image, 50, 29, RED);
+        assertColor(image, 50, 30, BLUE);
+    }
+
     private static BufferedImage paint(String page) {
         PageFiles files = PageFiles.nextTo(Path.of("pages/page.html"));
         return Painter.paint(BlockLayout.layOut(HtmlParser.parse("<style>body { margin: 0 }</style>" + page), files, 100), 100);

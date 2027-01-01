@@ -8,6 +8,7 @@ import pageengine.font.TextFont;
 /**
  * The values of all properties for one element.
  *
+ * @param offset null if the element stays at its normal position
  * @param color transparency, red, green and blue as in {@code 0xTTRRGGBB}, so that an opaque color starts with 0
  * @param backgroundColor the same, or null if there is no background
  * @param backgroundImage null if there is none
@@ -16,6 +17,7 @@ import pageengine.font.TextFont;
  */
 public record Style(
         Display display,
+        Offset offset,
         Dimensions dimensions,
         Sides<Size> margin,
         Sides<Size> padding,
@@ -43,7 +45,7 @@ public record Style(
     private static final Border NO_BORDER = new Border(0, Border.Line.NONE, 0);
 
     /** What the standard sets if no rule says anything. */
-    static final Style INITIAL = new Style(Display.INLINE, Dimensions.INITIAL,
+    static final Style INITIAL = new Style(Display.INLINE, null, Dimensions.INITIAL,
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),

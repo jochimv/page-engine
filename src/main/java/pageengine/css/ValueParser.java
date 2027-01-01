@@ -31,10 +31,11 @@ final class ValueParser {
     static Value parse(Property property, List<CssToken> component) {
         return switch (property) {
             case DISPLAY -> keyword(component, Set.of("block", "inline", "inline-block", "list-item", "none"));
+            case POSITION -> keyword(component, Set.of("static", "relative"));
             case BOX_SIZING -> keyword(component, Set.of("content-box", "border-box"));
             case MAX_WIDTH, MAX_HEIGHT -> firstOf(keyword(component, Set.of("none")), notNegative(size(component)));
             case WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT -> firstOf(keyword(component, Set.of("auto")), notNegative(size(component)));
-            case MARGIN_TOP, MARGIN_RIGHT, MARGIN_BOTTOM, MARGIN_LEFT ->
+            case MARGIN_TOP, MARGIN_RIGHT, MARGIN_BOTTOM, MARGIN_LEFT, TOP, RIGHT, BOTTOM, LEFT ->
                     firstOf(keyword(component, Set.of("auto")), size(component));
             case PADDING_TOP, PADDING_RIGHT, PADDING_BOTTOM, PADDING_LEFT -> notNegative(size(component));
             case BORDER_TOP_WIDTH, BORDER_RIGHT_WIDTH, BORDER_BOTTOM_WIDTH, BORDER_LEFT_WIDTH ->

@@ -1,0 +1,19 @@
+<title>Relative positions</title>
+<style>
+  body { margin: 20px }
+  .box { width: 200px; padding: 10px; background: #dde7dd; border: 1px solid #47684c }
+  .moved { position: relative; top: -12px; left: 40px; background: #fc3 }
+  .back { position: relative; right: 15px; bottom: 5px; background: #cde }
+  .frame { height: 100px; background: #eee }
+  .share { position: relative; left: 50%; top: 20%; width: 120px }
+  sup.up { position: relative; top: -3px; vertical-align: baseline }
+  .shift { position: relative; left: 10px; top: 6px; background: #fdd; border: 1px solid #a33 }
+</style>
+<h1>Out of place</h1>
+<div class="box">First box</div>
+<div class="box moved">Moved over the first one</div>
+<div class="box">Third box, as if nothing had been moved</div>
+<div class="box back">Moved to the left and up <div class="box moved">and another one inside</div></div>
+<div class="frame"><div class="box share">Half way to the right</div></div>
+<p>In a line, <span class="shift">a few <b class="shift">words</b> can</span> be moved<sup class="up">1</sup> too,
+and so can <span class="box moved" style="display: inline-block; width: auto">an inline block</span>. The line stays as it is.</p>
