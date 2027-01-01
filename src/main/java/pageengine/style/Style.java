@@ -8,8 +8,7 @@ package pageengine.style;
  */
 public record Style(
         Display display,
-        Size width,
-        Size height,
+        Dimensions dimensions,
         Sides<Size> margin,
         Sides<Size> padding,
         Sides<Border> border,
@@ -32,7 +31,7 @@ public record Style(
     private static final Border NO_BORDER = new Border(0, Border.Line.NONE, 0);
 
     /** What the standard sets if no rule says anything. */
-    static final Style INITIAL = new Style(Display.INLINE, Size.AUTO, Size.AUTO,
+    static final Style INITIAL = new Style(Display.INLINE, Dimensions.INITIAL,
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(Size.ZERO, Size.ZERO, Size.ZERO, Size.ZERO),
             new Sides<>(NO_BORDER, NO_BORDER, NO_BORDER, NO_BORDER),

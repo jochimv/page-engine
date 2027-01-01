@@ -18,14 +18,20 @@ class DeclarationParserTest {
         assertDeclarations("margin-top: AUTO", "margin-top auto");
         assertDeclarations("padding-top: 0", "padding-top 0.0px");
         assertDeclarations("line-height: 1.5", "line-height 1.5");
+        assertDeclarations("width: 3pt", "width 4.0px");
+        assertDeclarations("min-width: 2REM", "min-width 2.0rem");
+        assertDeclarations("min-height: 1vw", "min-height 1.0vw");
+        assertDeclarations("max-height: 1vh", "max-height 1.0vh");
+        assertDeclarations("max-width: none", "max-width none");
     }
 
     @Test
     void dropsValuesThatAreNotAllowed() {
-        for (String declaration : List.of("width: -1px", "width: 10", "width: 10pt", "width: 1px 2px", "width:", "width: red",
+        for (String declaration : List.of("width: -1px", "width: 10", "width: 10ex", "width: 1px 2px", "width:", "width: red",
                 "padding: auto", "padding: -1px", "padding: 1px 1px 1px 1px 1px", "border-top-width: 10%", "font-size: -1em",
                 "display: flex", "font-weight: 0", "font-weight: heavy", "text-align: middle", "margin: 1px inherit",
-                "color: transparent", "float: left", "line-height: -1", "border: 1px 2px", "border: solid inherit",
+                "color: transparent", "float: left", "max-width: auto", "min-width: none", "max-height: -1px", "box-sizing: padding-box",
+                "line-height: -1", "border: 1px 2px", "border: solid inherit",
                 "width: 1px !significant", "width: !important")) {
             assertDeclarations(declaration, "");
         }
@@ -78,7 +84,7 @@ class DeclarationParserTest {
 
     @Test
     void readsImportant() {
-        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Px(1), true)), parse("width: 1px ! IMPORTANT"));
+        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Length(1, Unit.PX), true)), parse("width: 1px ! IMPORTANT"));
     }
 
     private static void assertDeclarations(String written, String expected) {
@@ -95,8 +101,7 @@ class DeclarationParserTest {
         return declaration.property().name().toLowerCase(Locale.ROOT).replace('_', '-') + " "
                 + switch (declaration.value()) {
                     case Value.Keyword keyword -> keyword.name();
-                    case Value.Px px -> px.amount() + "px";
-                    case Value.Em em -> em.amount() + "em";
+                    case Value.Length length -> length.amount() + length.unit().name().toLowerCase(Locale.ROOT);
                     case Value.Percentage percentage -> percentage.amount() + "%";
                     case Value.Number number -> String.valueOf(number.amount());
                     case Value.Color color -> "#%06x".formatted(color.rgb());

@@ -34,9 +34,11 @@ class RandomPagesTest {
             "border-left:", "color:", "background-color:", "font-size:", "line-height:", "text-align:", "solid ", "dashed ",
             "dotted ", "double ");
     private static final List<String> PROPERTIES = List.of("width", "height", "margin", "margin-top", "margin-left",
-            "padding", "border", "border-left-width", "font-size", "line-height");
+            "padding", "border", "border-left-width", "font-size", "line-height", "min-width", "max-width", "min-height",
+            "max-height", "box-sizing");
     private static final List<String> VALUES = List.of("0", "1px", "-1px", "0.01px", "1e30px", "-1e30px", "1e-300px", "1e400px",
-            "99999999em", "-9999em", "100000%", "-100000%", "0.5em", "auto", "1e9px dashed red", "3px dotted", "1e9", "50%");
+            "99999999em", "-9999em", "100000%", "-100000%", "0.5em", "auto", "1e9px dashed red", "3px dotted", "1e9", "50%", "2rem",
+            "1e9vw", "border-box");
 
     private final Random random = new Random(20270101);
 

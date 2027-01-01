@@ -10,10 +10,7 @@ public sealed interface Value {
     record Keyword(String name) implements Value {
     }
 
-    record Px(double amount) implements Value {
-    }
-
-    record Em(double amount) implements Value {
+    record Length(double amount, Unit unit) implements Value {
     }
 
     record Percentage(double amount) implements Value {

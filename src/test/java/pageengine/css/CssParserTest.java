@@ -51,7 +51,7 @@ class CssParserTest {
 
     @Test
     void readsStyleAttributes() {
-        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Px(2), false)),
+        assertEquals(List.of(new Declaration(Property.WIDTH, new Value.Length(2, Unit.PX), false)),
                 CssParser.parseStyleAttribute(" ;color:}; width : 2px ;"));
     }
 
@@ -60,7 +60,7 @@ class CssParserTest {
         for (Rule rule : CssParser.parseStyleSheet(source)) {
             for (Declaration declaration : rule.declarations()) {
                 if (declaration.property() == Property.WIDTH) {
-                    widths.add((int) ((Value.Px) declaration.value()).amount());
+                    widths.add((int) ((Value.Length) declaration.value()).amount());
                 }
             }
         }

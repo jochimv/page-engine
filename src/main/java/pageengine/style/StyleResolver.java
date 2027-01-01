@@ -20,9 +20,12 @@ public final class StyleResolver {
     private static final RuleSet DEFAULT_RULES = loadDefaultRules();
 
     private final RuleSet pageRules = new RuleSet();
+    private final Viewport viewport;
+    private Style root;
 
     /** Collects the rules from all {@code style} elements of the page. */
-    public StyleResolver(Element html) {
+    public StyleResolver(Element html, Viewport viewport) {
+        this.viewport = viewport;
         collectRules(html);
     }
 
@@ -38,7 +41,7 @@ public final class StyleResolver {
         }
     }
 
-    /** @param parent the style of the parent element, or null for the root */
+    /** @param parent the style of the parent element, or null for the root, which has to come first */
     public Style resolve(Element element, Style parent) {
         List<Declaration> fromPage = pageRules.declarationsFor(element);
         String attribute = element.attribute("style");
@@ -49,7 +52,11 @@ public final class StyleResolver {
         apply(DEFAULT_RULES.declarationsFor(element), false, winners);
         apply(fromPage, false, winners);
         apply(fromPage, true, winners);
-        return StyleComputer.compute(winners, parent == null ? Style.INITIAL : parent);
+        Style style = StyleComputer.compute(winners, parent, parent == null ? null : root, viewport);
+        if (parent == null) {
+            root = style;
+        }
+        return style;
     }
 
     private static void apply(List<Declaration> declarations, boolean important, Map<Property, Value> winners) {

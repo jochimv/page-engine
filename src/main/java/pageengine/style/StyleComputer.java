@@ -22,26 +22,43 @@ final class StyleComputer {
 
     private final Map<Property, Value> values;
     private final Style parent;
+    private final Viewport viewport;
+    private final double rootFontSize;
     private final double fontSize;
     private final int color;
 
-    private StyleComputer(Map<Property, Value> values, Style parent) {
+    private StyleComputer(Map<Property, Value> values, Style parent, Style root, Viewport viewport) {
         this.values = values;
-        this.parent = parent;
-        fontSize = Math.min(compute(Property.FONT_SIZE, Style::fontSize, this::fontSize), MAX_FONT_SIZE);
+        this.parent = parent == null ? Style.INITIAL : parent;
+        this.viewport = viewport;
+        double remForFontSize = root == null ? Style.INITIAL.fontSize() : root.fontSize();
+        fontSize = Math.min(MAX_FONT_SIZE,
+                compute(Property.FONT_SIZE, Style::fontSize, value -> fontSize(value, remForFontSize)));
+        rootFontSize = root == null ? fontSize : root.fontSize();
         color = compute(Property.COLOR, Style::color,
-                value -> value instanceof Value.Color written ? written.rgb() : parent.color());
+                value -> value instanceof Value.Color written ? written.rgb() : this.parent.color());
     }
 
-    static Style compute(Map<Property, Value> values, Style parent) {
-        return new StyleComputer(values, parent).compute();
+    /**
+     * @param parent the style of the parent element, or null for the root
+     * @param root the style of the root element, or null for the root itself
+     */
+    static Style compute(Map<Property, Value> values, Style parent, Style root, Viewport viewport) {
+        return new StyleComputer(values, parent, root, viewport).compute();
     }
 
     private Style compute() {
         return new Style(
                 compute(Property.DISPLAY, Style::display, value -> keyword(value, Style.Display.class)),
-                compute(Property.WIDTH, Style::width, this::size),
-                compute(Property.HEIGHT, Style::height, this::size),
+                new Dimensions(
+                        compute(Property.WIDTH, style -> style.dimensions().width(), this::size),
+                        compute(Property.MIN_WIDTH, style -> style.dimensions().minWidth(), this::size),
+                        compute(Property.MAX_WIDTH, style -> style.dimensions().maxWidth(), this::size),
+                        compute(Property.HEIGHT, style -> style.dimensions().height(), this::size),
+                        compute(Property.MIN_HEIGHT, style -> style.dimensions().minHeight(), this::size),
+                        compute(Property.MAX_HEIGHT, style -> style.dimensions().maxHeight(), this::size),
+                        compute(Property.BOX_SIZING, style -> style.dimensions().withEdges(),
+                                value -> value.isKeyword("border-box"))),
                 new Sides<>(
                         compute(Property.MARGIN_TOP, style -> style.margin().top(), this::size),
                         compute(Property.MARGIN_RIGHT, style -> style.margin().right(), this::size),
@@ -90,10 +107,19 @@ final class StyleComputer {
 
     private Size size(Value value) {
         return switch (value) {
-            case Value.Px px -> new Size.Px(limit(px.amount()));
-            case Value.Em em -> new Size.Px(limit(em.amount() * fontSize));
+            case Value.Length length -> new Size.Px(limit(toPx(length, fontSize, rootFontSize)));
             case Value.Percentage percentage -> new Size.Percentage(limit(percentage.amount()));
             default -> Size.AUTO;
+        };
+    }
+
+    private double toPx(Value.Length length, double em, double rem) {
+        return length.amount() * switch (length.unit()) {
+            case PX -> 1;
+            case EM -> em;
+            case REM -> rem;
+            case VW -> viewport.width() / 100;
+            case VH -> viewport.height() / 100;
         };
     }
 
@@ -134,10 +160,9 @@ final class StyleComputer {
         return value.isKeyword("currentcolor") ? (Integer) color : null;
     }
 
-    private double fontSize(Value value) {
+    private double fontSize(Value value, double rem) {
         return switch (value) {
-            case Value.Px px -> px.amount();
-            case Value.Em em -> em.amount() * parent.fontSize();
+            case Value.Length length -> toPx(length, parent.fontSize(), rem);
             case Value.Percentage percentage -> percentage.amount() / 100 * parent.fontSize();
             case Value.Keyword(String name) when name.equals("larger") -> parent.fontSize() * 1.2;
             case Value.Keyword(String name) when name.equals("smaller") -> parent.fontSize() / 1.2;

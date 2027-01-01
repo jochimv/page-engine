@@ -28,7 +28,7 @@ class StyleResolverTest {
         String page = "<p id=x style='color: lime; width: 1px !important'>";
         assertEquals(0x00ff00, style("#x { color: red }", page).color());
         assertEquals(0xff0000, style("p { color: red !important }", page).color());
-        assertEquals(new Size.Px(1), style("p { width: 2px !important }", page).width());
+        assertEquals(new Size.Px(1), style("p { width: 2px !important }", page).dimensions().width());
     }
 
     @Test
@@ -43,7 +43,7 @@ class StyleResolverTest {
         Style style = style("div { color: red; width: 5px; text-align: right; background-color: blue }", "<div><p id=x>");
         assertEquals(0xff0000, style.color());
         assertEquals(Style.TextAlign.RIGHT, style.textAlign());
-        assertEquals(Size.AUTO, style.width());
+        assertEquals(Size.AUTO, style.dimensions().width());
         assertNull(style.backgroundColor());
     }
 
@@ -51,7 +51,7 @@ class StyleResolverTest {
     void inheritAndInitialCanBeAskedFor() {
         Style style = style("div { width: 5px; color: red; border: 2px solid lime } p { width: inherit; color: initial; "
                 + "border: inherit }", "<div><p id=x>");
-        assertEquals(new Size.Px(5), style.width());
+        assertEquals(new Size.Px(5), style.dimensions().width());
         assertEquals(0, style.color());
         assertEquals(new Border(2, Border.Line.SOLID, 0x00ff00), style.border().left());
     }
@@ -60,7 +60,19 @@ class StyleResolverTest {
     void computesEmFromTheRightFontSize() {
         Style style = style("div { font-size: 20px } p { font-size: 2em; width: 2em }", "<div><p id=x>");
         assertEquals(40, style.fontSize());
-        assertEquals(new Size.Px(80), style.width());
+        assertEquals(new Size.Px(80), style.dimensions().width());
+    }
+
+    @Test
+    void computesUnitsOfTheRootAndTheWindow() {
+        Style style = style("html { font-size: 2rem } p { font-size: 10px; width: 2rem; min-width: 10vw; height: 10vh }",
+                "<p id=x>");
+        assertEquals(new Size.Px(64), style.dimensions().width());
+        assertEquals(new Size.Px(40), style.dimensions().minWidth());
+        assertEquals(new Size.Px(60), style.dimensions().height());
+        assertEquals(new Size.Px(96), style("html { font-size: 2rem; width: 3rem }", "<html id=x>").dimensions().width());
+        assertEquals(48, fontSize("3rem"));
+        assertEquals(20, fontSize("5vw"));
     }
 
     @Test
@@ -120,7 +132,7 @@ class StyleResolverTest {
     /** The style of the element with the id "x". */
     private static Style style(String css, String page) {
         Element html = HtmlParser.parse("<style>" + css + "</style>" + page);
-        return find(new StyleResolver(html), html, null);
+        return find(new StyleResolver(html, new Viewport(400, 600)), html, null);
     }
 
     private static Style find(StyleResolver resolver, Element element, Style parent) {

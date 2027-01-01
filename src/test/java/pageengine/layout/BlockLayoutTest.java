@@ -60,6 +60,35 @@ class BlockLayoutTest {
     }
 
     @Test
+    void keepsTheWidthBetweenMinimumAndMaximum() {
+        assertBoxes("a 100,0 200x0", "<div id=a style='max-width:50%;margin:0 auto'></div>");
+        assertBoxes("a 0,0 300x0", "<div id=a style='width:100px;max-width:200px;min-width:300px'></div>");
+        assertBoxes("a 0,0 500x0", "<div id=a style='min-width:500px;margin:auto'></div>");
+        assertBoxes("a 0,0 210x0", "<div id=a style='max-width:200px;padding:0 5px'></div>");
+    }
+
+    @Test
+    void keepsTheHeightBetweenMinimumAndMaximum() {
+        String content = "<div id=b style='height:50px;margin-bottom:9px'></div></div><div id=c style='height:1px'></div>";
+        assertBoxes("a 0,0 400x50, b 0,0 400x50, c 0,59 400x1", "<div id=a style='min-height:40px'>" + content);
+        assertBoxes("a 0,0 400x80, b 0,0 400x50, c 0,80 400x1", "<div id=a style='min-height:80px'>" + content);
+        assertBoxes("a 0,0 400x30, b 0,0 400x50, c 0,30 400x1", "<div id=a style='max-height:30px'>" + content);
+        assertBoxes("a 0,0 400x20, b 0,0 400x10",
+                "<div id=a style='height:90px;max-height:20px'><div id=b style='height:50%'></div></div>");
+        assertBoxes("a 0,20 400x5", "<div style='margin:20px 0;'></div><div id=a style='min-height:5px'></div>");
+        assertBoxes("a 0,0 400x0", "<div id=a style='min-height:50%'></div>");
+    }
+
+    @Test
+    void canCountPaddingAndBorderAsPartOfTheSize() {
+        String style = "<div id=a style='box-sizing:border-box;border:1px solid;padding:4px;";
+        assertBoxes("a 0,0 100x50, b 5,5 90x20",
+                style + "width:100px;height:50px'><div id=b style='height:50%'></div></div>");
+        assertBoxes("a 0,0 10x10", style + "width:2px;height:2px'></div>");
+        assertBoxes("a 0,0 200x30", style + "max-width:50%;min-height:30px'></div>");
+    }
+
+    @Test
     void collapsesMarginsOfNeighbours() {
         String page = "<div style='height:10px;margin-bottom:%s'></div><div id=a style='height:10px;margin-top:%s'></div>";
         assertBoxes("a 0,30 400x10", page.formatted("20px", "15px"));

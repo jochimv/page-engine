@@ -22,6 +22,8 @@ final class ValueParser {
     private static final Set<String> FONT_SIZES = Set.of("xx-small", "x-small", "small", "medium", "large", "x-large",
             "xx-large", "smaller", "larger");
 
+    private static final double PX_PER_PT = 96.0 / 72;
+
     private ValueParser() {
     }
 
@@ -29,7 +31,9 @@ final class ValueParser {
     static Value parse(Property property, List<CssToken> component) {
         return switch (property) {
             case DISPLAY -> keyword(component, Set.of("block", "inline", "none"));
-            case WIDTH, HEIGHT -> firstOf(keyword(component, Set.of("auto")), notNegative(size(component)));
+            case BOX_SIZING -> keyword(component, Set.of("content-box", "border-box"));
+            case MAX_WIDTH, MAX_HEIGHT -> firstOf(keyword(component, Set.of("none")), notNegative(size(component)));
+            case WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT -> firstOf(keyword(component, Set.of("auto")), notNegative(size(component)));
             case MARGIN_TOP, MARGIN_RIGHT, MARGIN_BOTTOM, MARGIN_LEFT ->
                     firstOf(keyword(component, Set.of("auto")), size(component));
             case PADDING_TOP, PADDING_RIGHT, PADDING_BOTTOM, PADDING_LEFT -> notNegative(size(component));
@@ -68,14 +72,18 @@ final class ValueParser {
     private static Value length(List<CssToken> component) {
         CssToken token = component.get(0);
         if (token.is(Type.NUMBER) && token.number() == 0) {
-            return new Value.Px(0);
+            return new Value.Length(0, Unit.PX);
         }
         if (!token.is(Type.DIMENSION)) {
             return null;
         }
         return switch (token.unit()) {
-            case "px" -> new Value.Px(token.number());
-            case "em" -> new Value.Em(token.number());
+            case "px" -> new Value.Length(token.number(), Unit.PX);
+            case "pt" -> new Value.Length(token.number() * PX_PER_PT, Unit.PX);
+            case "em" -> new Value.Length(token.number(), Unit.EM);
+            case "rem" -> new Value.Length(token.number(), Unit.REM);
+            case "vw" -> new Value.Length(token.number(), Unit.VW);
+            case "vh" -> new Value.Length(token.number(), Unit.VH);
             default -> null;
         };
     }
@@ -92,8 +100,7 @@ final class ValueParser {
 
     private static Value notNegative(Value value) {
         boolean negative = switch (value) {
-            case Value.Px px -> px.amount() < 0;
-            case Value.Em em -> em.amount() < 0;
+            case Value.Length length -> length.amount() < 0;
             case Value.Percentage percentage -> percentage.amount() < 0;
             case Value.Number number -> number.amount() < 0;
             case null, default -> false;

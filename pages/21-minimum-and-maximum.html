@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Minimum, maximum and what a size includes</title>
+<style>
+.box { background-color: #f6b26b; margin: 0 0 8px; padding: 4px; border: 2px solid #7f6000 }
+.inner { background-color: #fff2cc; height: 50%; margin: 6px 0 }
+</style>
+<div class="box" style="max-width: 300px">At most 300 pixels wide, so that this sentence needs more than one line.</div>
+<div class="box" style="max-width: 50%; margin: 0 auto 8px">At most half of the page wide, in the center</div>
+<div class="box" style="width: 100px; min-width: 200px">At least 200 pixels wide</div>
+<div class="box" style="min-width: 300px; max-width: 200px">The minimum is stronger than the maximum</div>
+<div class="box" style="min-height: 60px"><div class="inner">At least 60 pixels high</div></div>
+<div class="box" style="max-height: 20px; margin-bottom: 40px">At most 20 pixels high, so that the last<br>of these lines is<br>below the box</div>
+<div class="box" style="height: 200px; max-height: 80px"><div class="inner">Half of the maximum</div></div>
+<div class="box" style="box-sizing: border-box; width: 300px; height: 50px">300 × 50 pixels with border</div>
+<div class="box" style="width: 300px; height: 50px">300 × 50 pixels without border</div>
+<div class="box" style="box-sizing: border-box; width: 300px; padding: 20px; height: 10px">Never smaller than its padding</div>

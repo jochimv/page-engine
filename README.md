@@ -28,8 +28,10 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
   read as UTF-8.
 - **CSS:** `<style>` elements and `style` attributes. Selectors by element, class, id, descendant and child. Specificity,
   `!important`, inheritance, `inherit` and `initial`. What it does not know is skipped.
-- **Properties:** `display` (`block`, `inline`, `none`), `width`, `height`, `margin`, `padding`, `border`, `color`,
-  `background-color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, in px, em and %.
+- **Boxes:** `display` (`block`, `inline`, `none`), `width`, `height`, their `min-` and `max-` forms, `box-sizing`, `margin`,
+  `padding`, `border`, `background-color`.
+- **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`.
+- **Units:** px, pt, em, rem, vw, vh and %.
 - **Layout:** blocks with collapsing margins, and lines of text and inline elements.
 
 Good to know:
@@ -37,7 +39,7 @@ Good to know:
 - All text is drawn in Liberation Sans, which is part of this repository. Letters are filled outlines, so a page gives the same
   picture on every computer. Chrome adjusts letters to the pixels, so their edges look slightly different there.
 - Pages are always laid out in standards mode, with or without a doctype.
-- Percentage heights of the root element refer to a window that is 600 pixels high.
+- Percentage heights of the root element, and vh, refer to a window that is 600 pixels high.
 - Border styles other than `solid`, `dashed`, `dotted` and `double` are drawn as solid lines.
 
 ## How it works
@@ -54,12 +56,12 @@ Good to know:
 
 ## What it does not do
 
-- Floats, positioning, flexbox, grid, tables, lists with markers
+- Floats, `position: absolute`, `fixed` and `sticky`, stacking with `z-index`
+- Flexbox, grid, tables
 - The complete HTML rules for broken pages, and the official html5lib and web-platform tests
-- Images, background pictures, rounded corners, shadows, gradients, transparency
-- Media queries, variables, `calc`, pseudo-classes and pseudo-elements
-- Languages written from right to left, hyphenation, web fonts, several fonts
-- JavaScript, links, forms, scrolling, a window, loading pages from the internet
+- Saved real websites as a test
+- Languages written from right to left, hyphenation, web fonts
+- JavaScript, forms, a browser window, loading pages from the internet
 - Making large pages fast, or updating only what changed
 
 ## License

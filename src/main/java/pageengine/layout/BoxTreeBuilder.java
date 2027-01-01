@@ -7,6 +7,7 @@ import pageengine.html.Node;
 import pageengine.html.Text;
 import pageengine.style.Style;
 import pageengine.style.StyleResolver;
+import pageengine.style.Viewport;
 
 /**
  * Turns elements into boxes. Inline content goes into paragraphs. A block inside an inline element splits that element into
@@ -24,8 +25,8 @@ final class BoxTreeBuilder {
     }
 
     /** Returns null if the page is not displayed at all. */
-    static BlockBox build(Element html) {
-        StyleResolver styles = new StyleResolver(html);
+    static BlockBox build(Element html, Viewport viewport) {
+        StyleResolver styles = new StyleResolver(html, viewport);
         Style style = styles.resolve(html, null);
         if (style.display() == Style.Display.NONE) {
             return null;

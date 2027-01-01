@@ -4,13 +4,14 @@ import pageengine.html.Element;
 import pageengine.style.Sides;
 import pageengine.style.Size;
 import pageengine.style.Style;
+import pageengine.style.Viewport;
 
 /** Gives every block its position and size, as described in chapters 8 and 10 of CSS 2.2. */
 public final class BlockLayout {
 
     /** What a percentage height of the root element refers to. */
     public static final int VIEWPORT_HEIGHT = 600;
-    private static final double UNKNOWN = Double.NaN;
+
 
     private final VerticalFlow flow = new VerticalFlow();
 
@@ -19,7 +20,7 @@ public final class BlockLayout {
 
     /** Returns the box of the root element, or null if the page is not displayed at all. */
     public static BlockBox layOut(Element html, double viewportWidth) {
-        BlockBox root = BoxTreeBuilder.build(html);
+        BlockBox root = BoxTreeBuilder.build(html, new Viewport(viewportWidth, VIEWPORT_HEIGHT));
         if (root != null) {
             new BlockLayout().layOutBlock(root, null, 0, viewportWidth, VIEWPORT_HEIGHT);
         }
@@ -28,7 +29,7 @@ public final class BlockLayout {
 
     /**
      * @param parent null for the root, whose margins do not collapse with those inside
-     * @param availableHeight the height that percentages refer to, or UNKNOWN if it depends on the content
+     * @param availableHeight the height that percentages refer to, or NaN if it depends on the content
      */
     private void layOutBlock(BlockBox box, BlockBox parent, double left, double availableWidth, double availableHeight) {
         Style style = box.style();
@@ -38,7 +39,8 @@ public final class BlockLayout {
         double topEdge = style.border().top().width() + padding.top().toPx(availableWidth);
         double bottomEdge = style.border().bottom().width() + padding.bottom().toPx(availableWidth);
         double contentWidth = placeHorizontally(box, left, availableWidth, leftEdge + rightEdge);
-        double givenHeight = givenHeight(style, availableHeight);
+        Limits heights = Limits.ofHeight(style.dimensions(), availableHeight, topEdge + bottomEdge);
+        double givenHeight = heights.given();
 
         flow.addMargin(style.margin().top().toPx(availableWidth));
         flow.startBlock(box);
@@ -51,26 +53,26 @@ public final class BlockLayout {
                 case Paragraph paragraph -> layOutParagraph(paragraph, style, box.x() + leftEdge, contentWidth);
             }
         }
-        placeBottom(box, parent, topEdge, givenHeight, bottomEdge);
+        placeBottom(box, parent, topEdge, heights, bottomEdge);
         flow.addMargin(style.margin().bottom().toPx(availableWidth));
     }
 
     /** Finds the height of the box after its content, and decides which margins collapse through its bottom edge. */
-    private void placeBottom(BlockBox box, BlockBox parent, double topEdge, double givenHeight, double bottomEdge) {
-        if (Double.isNaN(givenHeight)) {
-            if (parent == null || bottomEdge > 0) {
-                flow.applyMargins();
-            }
-        } else if (box.hasTop()) {
-            // The margins of the children end inside the box, whether there is room for them or not.
-            flow.dropMargins();
-        } else if (parent == null || bottomEdge + givenHeight > 0) {
+    private void placeBottom(BlockBox box, BlockBox parent, double topEdge, Limits heights, double bottomEdge) {
+        boolean given = heights.isGiven();
+        double smallestHeight = given ? heights.given() : heights.apply(0);
+        if (box.hasTop() ? !given && (parent == null || bottomEdge > 0) : bottomEdge + smallestHeight > 0) {
             flow.applyMargins();
         }
         if (box.hasTop()) {
             // Negative margins can move the end of the content above its start.
-            double contentHeight = Double.isNaN(givenHeight) ? Math.max(0, flow.y() - box.y() - topEdge) : givenHeight;
-            box.setHeight(topEdge + contentHeight + bottomEdge);
+            double contentHeight = Math.max(0, flow.y() - box.y() - topEdge);
+            double height = given ? heights.given() : heights.apply(contentHeight);
+            if (given || height != contentHeight) {
+                // The margins of the children end inside the box, whether there is room for them or not.
+                flow.dropMargins();
+            }
+            box.setHeight(topEdge + height + bottomEdge);
             flow.moveTo(box.y() + box.height());
         } else if (parent.hasTop()) {
             flow.placeWaitingBlocks();
@@ -93,11 +95,10 @@ public final class BlockLayout {
         Size marginRight = style.margin().right();
         double x = marginLeft.toPx(availableWidth);
         double margins = x + marginRight.toPx(availableWidth);
-        double contentWidth;
-        if (style.width() == Size.AUTO) {
-            contentWidth = Math.max(0, availableWidth - margins - edges);
-        } else {
-            contentWidth = style.width().toPx(availableWidth);
+        Limits widths = Limits.ofWidth(style.dimensions(), availableWidth, edges);
+        double wholeWidth = Math.max(0, availableWidth - margins - edges);
+        double contentWidth = widths.isGiven() ? widths.given() : widths.apply(wholeWidth);
+        if (widths.isGiven() || contentWidth != wholeWidth) {
             double free = Math.max(0, availableWidth - margins - edges - contentWidth);
             if (marginLeft == Size.AUTO) {
                 x = marginRight == Size.AUTO ? free / 2 : free;
@@ -105,13 +106,5 @@ public final class BlockLayout {
         }
         box.placeHorizontally(left + x, contentWidth + edges);
         return contentWidth;
-    }
-
-    private static double givenHeight(Style style, double availableHeight) {
-        return switch (style.height()) {
-            case Size.Auto auto -> UNKNOWN;
-            case Size.Px px -> px.amount();
-            case Size.Percentage percentage -> percentage.toPx(availableHeight);
-        };
     }
 }
