@@ -7,6 +7,8 @@ import pageengine.html.Element;
 import pageengine.html.Node;
 import pageengine.html.PageFiles;
 import pageengine.html.Text;
+import pageengine.image.Picture;
+import pageengine.image.Pictures;
 import pageengine.style.ListStyle;
 import pageengine.style.Style;
 import pageengine.style.StyleResolver;
@@ -25,8 +27,11 @@ final class BoxTreeBuilder {
     private final StyleResolver styles;
     private final ListCounter listCounter = new ListCounter();
 
-    private BoxTreeBuilder(StyleResolver styles) {
+    private final Pictures pictures;
+
+    private BoxTreeBuilder(StyleResolver styles, Pictures pictures) {
         this.styles = styles;
+        this.pictures = pictures;
     }
 
     /** Returns null if the page is not displayed at all. */
@@ -36,7 +41,7 @@ final class BoxTreeBuilder {
         if (style.display() == Style.Display.NONE) {
             return null;
         }
-        return new BoxTreeBuilder(styles).buildBlock(html, style);
+        return new BoxTreeBuilder(styles, new Pictures(files)).buildBlock(html, style);
     }
 
     private BlockBox buildBlock(Element element, Style style) {
@@ -100,15 +105,15 @@ final class BoxTreeBuilder {
         }
 
         private void addElement(Element element, Style style) {
+            if (element.name().equals("img") && !element.isGenerated()) {
+                addPicture(element, style);
+                return;
+            }
             switch (style.display()) {
                 case NONE -> {
                 }
                 case BLOCK, LIST_ITEM -> addBlock(buildBlock(element, style));
-                case INLINE_BLOCK -> {
-                    items.add(new InlineItem.Box(buildBlock(element, style)));
-                    afterSpace = false;
-                    transformer.startNewWord();
-                }
+                case INLINE_BLOCK -> addBoxInLine(buildBlock(element, style));
                 case INLINE -> {
                     if (element.name().equals("br")) {
                         addLineBreak();
@@ -117,6 +122,32 @@ final class BoxTreeBuilder {
                     }
                 }
             }
+        }
+
+        /** Adds a picture or, if there is none, the text that describes it. */
+        private void addPicture(Element element, Style style) {
+            String address = element.attribute("src");
+            Picture picture = address == null ? null : pictures.find(address);
+            String description = element.attribute("alt");
+            if (picture == null) {
+                if (description != null && !description.isBlank()) {
+                    addElement(Element.generated("img", description), style);
+                }
+                return;
+            }
+            BlockBox box = new BlockBox(element, style, picture);
+            switch (style.display()) {
+                case NONE -> {
+                }
+                case BLOCK, LIST_ITEM -> addBlock(box);
+                case INLINE, INLINE_BLOCK -> addBoxInLine(box);
+            }
+        }
+
+        private void addBoxInLine(BlockBox box) {
+            items.add(new InlineItem.Box(box));
+            afterSpace = false;
+            transformer.startNewWord();
         }
 
         private void addInline(Element element, Style style) {

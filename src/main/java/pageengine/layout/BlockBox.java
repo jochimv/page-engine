@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import pageengine.html.Element;
+import pageengine.image.Picture;
+import pageengine.style.Sides;
 import pageengine.style.Style;
 
 /** The box of a block element. Position and size are those of the outer edge of its border. */
@@ -11,21 +13,33 @@ public final class BlockBox implements Content {
 
     private final Element element;
     private final Style style;
+    private final Picture picture;
     private final List<Content> contents = new ArrayList<>();
     private double x;
     private double y = Double.NaN;
     private double width;
     private double height;
     private double marginBottom;
+    private Sides<Double> edges;
     private final Marker marker;
     private Fragment placedMarker;
     private PreferredWidth preferredWidth;
 
     /** @param marker what stands outside of the box in front of its first line, or null */
     BlockBox(Element element, Style style, Marker marker) {
+        this(element, style, marker, null);
+    }
+
+    /** Makes the box of a picture, which has no other content. */
+    BlockBox(Element element, Style style, Picture picture) {
+        this(element, style, null, picture);
+    }
+
+    private BlockBox(Element element, Style style, Marker marker, Picture picture) {
         this.element = element;
         this.style = style;
         this.marker = marker;
+        this.picture = picture;
     }
 
     /** Places the marker next to the first line, if there is one. */
@@ -132,6 +146,15 @@ public final class BlockBox implements Content {
         return !Double.isNaN(y);
     }
 
+    void setEdges(Sides<Double> newEdges) {
+        edges = newEdges;
+    }
+
+    /** How thick border and padding are together on every side. */
+    public Sides<Double> edges() {
+        return edges;
+    }
+
     void setHeight(double newHeight) {
         height = newHeight;
     }
@@ -142,6 +165,16 @@ public final class BlockBox implements Content {
 
     public Style style() {
         return style;
+    }
+
+    /** The picture that fills the box, or null. */
+    public Picture picture() {
+        return picture;
+    }
+
+    /** Whether the box stands in a line like a letter. Of the inline elements, only pictures have a box of this kind. */
+    boolean isInLine() {
+        return style.display() == Style.Display.INLINE_BLOCK || style.display() == Style.Display.INLINE;
     }
 
     public List<Content> contents() {

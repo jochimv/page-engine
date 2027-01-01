@@ -2,6 +2,7 @@ package pageengine.layout;
 
 import pageengine.html.Element;
 import pageengine.html.PageFiles;
+import pageengine.style.Dimensions;
 import pageengine.style.Sides;
 import pageengine.style.Size;
 import pageengine.style.Style;
@@ -46,8 +47,11 @@ public final class BlockLayout {
         double rightEdge = style.border().right().width() + padding.right().toPx(availableWidth);
         double topEdge = style.border().top().width() + padding.top().toPx(availableWidth);
         double bottomEdge = style.border().bottom().width() + padding.bottom().toPx(availableWidth);
-        double contentWidth = placeHorizontally(box, left, availableWidth, leftEdge + rightEdge);
-        Limits heights = Limits.ofHeight(style.dimensions(), availableHeight, topEdge + bottomEdge);
+        box.setEdges(new Sides<>(topEdge, rightEdge, bottomEdge, leftEdge));
+        Dimensions dimensions = box.picture() == null ? style.dimensions() : PictureSize.of(box.picture(),
+                style.dimensions(), availableWidth, availableHeight, leftEdge + rightEdge, topEdge + bottomEdge);
+        double contentWidth = placeHorizontally(box, dimensions, left, availableWidth, leftEdge + rightEdge);
+        Limits heights = Limits.ofHeight(dimensions, availableHeight, topEdge + bottomEdge);
         double givenHeight = heights.given();
 
         flow.addMargin(style.margin().top().toPx(availableWidth));
@@ -122,14 +126,14 @@ public final class BlockLayout {
     }
 
     /** Returns the width of the content. */
-    private static double placeHorizontally(BlockBox box, double left, double availableWidth, double edges) {
-        Style style = box.style();
-        Size marginLeft = style.margin().left();
-        Size marginRight = style.margin().right();
-        boolean inLine = style.display() == Style.Display.INLINE_BLOCK;
+    private static double placeHorizontally(BlockBox box, Dimensions dimensions, double left, double availableWidth,
+            double edges) {
+        Size marginLeft = box.style().margin().left();
+        Size marginRight = box.style().margin().right();
+        boolean inLine = box.isInLine();
         double x = marginLeft.toPx(availableWidth);
         double margins = x + marginRight.toPx(availableWidth);
-        Limits widths = Limits.ofWidth(style.dimensions(), availableWidth, edges);
+        Limits widths = Limits.ofWidth(dimensions, availableWidth, edges);
         double wholeWidth = Math.max(0, availableWidth - margins - edges);
         if (inLine && !widths.isGiven()) {
             PreferredWidth preferred = box.preferredWidth();

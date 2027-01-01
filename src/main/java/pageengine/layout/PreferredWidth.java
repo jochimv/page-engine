@@ -2,6 +2,8 @@ package pageengine.layout;
 
 import java.util.List;
 import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
+import pageengine.style.Dimensions;
 import pageengine.style.Sides;
 import pageengine.style.Size;
 import pageengine.style.Style;
@@ -34,9 +36,21 @@ record PreferredWidth(double min, double max) {
         double edges = style.border().left().width() + style.border().right().width()
                 + padding.left().toPx(0) + padding.right().toPx(0);
         double margins = margin.left().toPx(0) + margin.right().toPx(0);
+        if (box.picture() != null) {
+            return ofPicture(box, edges, margins);
+        }
         Limits limits = Limits.ofWidth(style.dimensions(), Double.NaN, edges);
         PreferredWidth content = limits.isGiven() ? new PreferredWidth(limits.given(), limits.given()) : box.preferredWidth();
         return new PreferredWidth(limits.apply(content.min) + edges + margins, limits.apply(content.max) + edges + margins);
+    }
+
+    /** A picture with a percentage as its width can become as small as necessary. */
+    private static PreferredWidth ofPicture(BlockBox box, double edges, double margins) {
+        Dimensions wanted = box.style().dimensions();
+        double width = PictureSize.of(box.picture(), wanted, Double.NaN, Double.NaN, edges, 0).width().toPx(0);
+        boolean flexible = Stream.of(wanted.width(), wanted.maxWidth())
+                .anyMatch(size -> size != Size.AUTO && Double.isNaN(size.toPx(Double.NaN)));
+        return new PreferredWidth((flexible ? 0 : width) + edges + margins, width + edges + margins);
     }
 
     private static PreferredWidth ofParagraph(Paragraph paragraph, Style blockStyle, boolean first) {

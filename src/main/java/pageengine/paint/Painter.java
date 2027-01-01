@@ -2,6 +2,7 @@ package pageengine.paint;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
@@ -13,6 +14,7 @@ import pageengine.layout.Fragment;
 import pageengine.layout.Line;
 import pageengine.layout.Paragraph;
 import pageengine.style.ListStyle;
+import pageengine.style.Sides;
 
 /** Draws the boxes of a page into a picture that is as high as the page. */
 public final class Painter {
@@ -21,6 +23,7 @@ public final class Painter {
     public static final int MAX_HEIGHT = 16_384;
 
     private final BlockBox root;
+    private final Rectangle picture;
     private final Graphics2D graphics;
     private final BoxPainter boxes;
     private final TextPainter texts;
@@ -29,6 +32,7 @@ public final class Painter {
 
     private Painter(BlockBox root, BufferedImage image) {
         this.root = root;
+        picture = new Rectangle(image.getWidth(), image.getHeight());
         graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         boxes = new BoxPainter(graphics, image.getWidth(), image.getHeight());
@@ -105,9 +109,27 @@ public final class Painter {
         boxes.paint(box.x(), box.y(), box.width(), box.height(), background, box.style().border());
     }
 
+    private void paintPicture(BlockBox box) {
+        Sides<Double> edges = box.edges();
+        int left = (int) Math.round(box.x() + edges.left());
+        int top = (int) Math.round(box.y() + edges.top());
+        int right = (int) Math.round(box.x() + box.width() - edges.right());
+        int bottom = (int) Math.round(box.y() + box.height() - edges.bottom());
+        Rectangle area = new Rectangle(left, top, right - left, bottom - top);
+        Rectangle visible = area.intersection(picture);
+        if (!visible.isEmpty()) {
+            Rectangle part = new Rectangle(visible.x - left, visible.y - top, visible.width, visible.height);
+            graphics.drawImage(PictureScaler.scale(box.picture().pixels(), area.width, area.height, part),
+                    visible.x, visible.y, null);
+        }
+    }
+
     private void paintLines(BlockBox box) {
         if (box.marker() != null) {
             paintFragment(box.marker());
+        }
+        if (box.picture() != null) {
+            paintPicture(box);
         }
         for (Content content : box.contents()) {
             if (content instanceof Paragraph paragraph) {

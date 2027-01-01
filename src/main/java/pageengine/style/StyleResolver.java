@@ -64,7 +64,8 @@ public final class StyleResolver {
 
     /** @param parent the style of the parent element, or null for the root, which has to come first */
     public Style resolve(Element element, Style parent) {
-        List<Declaration> fromPage = pageRules.declarationsFor(element, null);
+        List<Declaration> fromPage = AttributeStyles.of(element);
+        fromPage.addAll(pageRules.declarationsFor(element, null));
         String attribute = element.attribute("style");
         if (attribute != null) {
             fromPage.addAll(CssParser.parseStyleAttribute(attribute));

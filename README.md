@@ -35,6 +35,8 @@ All commands take `--width`, the width of the window in pixels. It is 800 if you
 - **Text:** `color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, `text-indent`, `text-transform`,
   `text-decoration` (line, style and color), `letter-spacing`, `white-space`, `overflow-wrap`, `word-break`.
 - **Lines and lists:** `vertical-align`, `list-style-type` (signs, numbers, letters and Roman numbers), `list-style-position`.
+- **Images:** PNG, JPEG and GIF files with their own size, or one from `width` and `height` as properties or attributes. A
+  missing image shows its `alt` text, and a moving one its first frame.
 - **Units:** px, pt, em, rem, vw, vh, % and `calc()`.
 - **More:** text from `::before` and `::after`, custom properties with `var()`.
 - **Layout:** blocks with collapsing margins, and lines of text and inline elements.
@@ -55,6 +57,7 @@ Good to know:
 | `html`    | reads the source into a tree of elements                              |
 | `css`     | reads style sheets into rules, and matches selectors                  |
 | `style`   | finds the value of every property for an element                      |
+| `image`   | reads image files                                                     |
 | `font`    | measures text and gives the outlines of letters                       |
 | `layout`  | turns elements into boxes and gives them a position and size          |
 | `paint`   | draws the boxes                                                       |
