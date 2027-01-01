@@ -1,5 +1,68 @@
 # Page Engine
 
 A small browser engine in Java. It reads an HTML page with CSS, works out where everything goes, and draws it into a picture.
+A comparison report shows that picture next to the one from Chrome.
 
-Build and test it with `./mvnw verify` (Java 21 or newer).
+It uses only what comes with Java: no HTML, CSS or browser library.
+
+## Use it
+
+You need Java 21 or newer. Maven is not needed, the wrapper downloads it.
+
+    ./mvnw verify
+    java -jar target/page-engine.jar render pages/20-article.html article.png --width=800
+    java -jar target/page-engine.jar boxes pages/20-article.html
+    java -jar target/page-engine.jar compare pages report
+
+- `render` draws a page into a PNG that is as high as the page, up to 16384 pixels.
+- `boxes` prints every box with its position and size.
+- `compare` draws every page in a folder with this engine and with the installed Chrome, and writes `report/index.html`. It
+  shows both pictures, a picture of the differences, the share of different pixels, and every block that is more than one
+  pixel away from where Chrome puts it. If Chrome is not found, set the environment variable `CHROME` to its program file.
+
+All commands take `--width`, the width of the window in pixels. It is 800 if you leave it out.
+
+## What it can do
+
+- **HTML:** elements, attributes, text, comments, character references, and pages with missing or wrong end tags. Files are
+  read as UTF-8.
+- **CSS:** `<style>` elements and `style` attributes. Selectors by element, class, id, descendant and child. Specificity,
+  `!important`, inheritance, `inherit` and `initial`. What it does not know is skipped.
+- **Properties:** `display` (`block`, `inline`, `none`), `width`, `height`, `margin`, `padding`, `border`, `color`,
+  `background-color`, `font-size`, `font-weight`, `font-style`, `line-height`, `text-align`, in px, em and %.
+- **Layout:** blocks with collapsing margins, and lines of text and inline elements.
+
+Good to know:
+
+- All text is drawn in Liberation Sans, which is part of this repository. Letters are filled outlines, so a page gives the same
+  picture on every computer. Chrome adjusts letters to the pixels, so their edges look slightly different there.
+- Pages are always laid out in standards mode, with or without a doctype.
+- Percentage heights of the root element refer to a window that is 600 pixels high.
+- Border styles other than `solid`, `dashed`, `dotted` and `double` are drawn as solid lines.
+
+## How it works
+
+| Package   | Task                                                                  |
+|-----------|-----------------------------------------------------------------------|
+| `html`    | reads the source into a tree of elements                              |
+| `css`     | reads style sheets into rules, and matches selectors                  |
+| `style`   | finds the value of every property for an element                      |
+| `font`    | measures text and gives the outlines of letters                       |
+| `layout`  | turns elements into boxes and gives them a position and size          |
+| `paint`   | draws the boxes                                                       |
+| `compare` | asks Chrome for its picture and positions, and writes the report      |
+
+## What it does not do
+
+- Floats, positioning, flexbox, grid, tables, lists with markers
+- The complete HTML rules for broken pages, and the official html5lib and web-platform tests
+- Images, background pictures, rounded corners, shadows, gradients, transparency
+- Media queries, variables, `calc`, pseudo-classes and pseudo-elements
+- Languages written from right to left, hyphenation, web fonts, several fonts
+- JavaScript, links, forms, scrolling, a window, loading pages from the internet
+- Making large pages fast, or updating only what changed
+
+## License
+
+The code is under the [MIT License](LICENSE). The font is under the
+[SIL Open Font License](src/main/resources/pageengine/font/LICENSE.txt).
