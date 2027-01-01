@@ -247,8 +247,9 @@ class ParagraphLayoutTest {
         String box = "<b style='display:inline-block;width:20px'></b>";
         assertLines(30, "a" + box + "a", "a", "", "a");
         assertLines(40, "a" + box + "a", "a", "a");
-        assertLines(0, "(" + box + ")", "(|)");
-        assertLines(30, "a&nbsp;" + box, "a\u00a0");
+        // Signs that stay with a word can be separated from a block.
+        assertLines(0, "(" + box + ")", "(", "", ")");
+        assertLines(30, "a&nbsp;" + box, "a\u00a0", "");
     }
 
     @Test

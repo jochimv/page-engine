@@ -35,14 +35,8 @@ final class LineBreaks {
         if (next == ' ' || previous == 0) {
             return false;
         }
-        if (previous == ' ' || previous == ZERO_WIDTH_SPACE) {
+        if (previous == ' ' || previous == ZERO_WIDTH_SPACE || previous == BOX || next == BOX) {
             return true;
-        }
-        if (next == BOX) {
-            return OPENING.indexOf(previous) < 0 && previous != '\u00A0';
-        }
-        if (previous == BOX) {
-            return CLOSING.indexOf(next) < 0;
         }
         if (next == EM_DASH) {
             return previous != EM_DASH && OPENING.indexOf(previous) < 0;
