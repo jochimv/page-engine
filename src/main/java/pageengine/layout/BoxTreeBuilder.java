@@ -70,6 +70,7 @@ final class BoxTreeBuilder {
                 case BLOCK -> addBlock(buildBlock(element, style));
                 case INLINE -> {
                     if (element.name().equals("br")) {
+                        removeSpaceAtEnd();
                         items.add(new InlineItem.LineBreak());
                         afterSpace = true;
                     } else {
@@ -119,7 +120,24 @@ final class BoxTreeBuilder {
             }
         }
 
+        /** Removes a space at the end of a line, where it does not show. */
+        private void removeSpaceAtEnd() {
+            int last = items.size() - 1;
+            while (last >= 0 && items.get(last) instanceof InlineItem.End) {
+                last--;
+            }
+            if (last >= 0 && items.get(last) instanceof InlineItem.Text text && text.text().endsWith(" ")) {
+                String shorter = text.text().substring(0, text.text().length() - 1);
+                if (shorter.isEmpty()) {
+                    items.remove(last);
+                } else {
+                    items.set(last, new InlineItem.Text(shorter, text.style()));
+                }
+            }
+        }
+
         void finishParagraph() {
+            removeSpaceAtEnd();
             if (!items.isEmpty()) {
                 block.add(new Paragraph(items));
             }

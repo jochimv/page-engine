@@ -20,14 +20,21 @@ final class Segment {
 
     /** Takes away the inline elements that have started at the end of this segment, but have no content in it. */
     List<Piece> removeStartsAtEnd() {
+        List<Piece> starts = List.copyOf(startsAtEnd());
+        startsAtEnd().clear();
+        return starts;
+    }
+
+    double widthOfStartsAtEnd() {
+        return startsAtEnd().stream().mapToDouble(Piece::width).sum();
+    }
+
+    private List<Piece> startsAtEnd() {
         int keep = pieces.size();
         while (keep > 0 && pieces.get(keep - 1) instanceof Piece.Start) {
             keep--;
         }
-        List<Piece> end = pieces.subList(keep, pieces.size());
-        List<Piece> starts = List.copyOf(end);
-        end.clear();
-        return starts;
+        return pieces.subList(keep, pieces.size());
     }
 
     void endLine() {
@@ -48,16 +55,15 @@ final class Segment {
         return pieces.stream().mapToDouble(Piece::width).sum();
     }
 
-    /** The width that must fit into the line: without a space at the end, and without what follows a line break. */
+    /** The width that must fit into the line: only up to a space at the end or to a line break. */
     double neededWidth() {
         double width = 0;
-        double spaceAtEnd = 0;
         for (Piece piece : endsLine ? pieces.subList(0, sizeAtLineBreak) : pieces) {
-            width += piece.width();
-            if (piece instanceof Piece.Text text) {
-                spaceAtEnd = text.endsWithSpace() ? text.width() - text.withoutLastCharacter().width() : 0;
+            if (piece instanceof Piece.Text text && text.endsWithSpace()) {
+                return width + text.withoutLastCharacter().width();
             }
+            width += piece.width();
         }
-        return width - spaceAtEnd;
+        return width;
     }
 }

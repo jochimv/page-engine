@@ -141,6 +141,11 @@ class ParagraphLayoutTest {
         assertEquals(List.of(50.0, 24.0), lines.stream().map(Line::height).toList());
         assertTrue(inlineBoxes(lines).get(0).end());
         assertLines(30, "a <b style='padding-right:20px'>a<br></b>a", "a |a", "a");
+        assertLines(30, "a <b style='padding-right:20px'>a </b>a", "a |a", "a");
+        assertLines(30, "a <b style='padding-right:20px'>a </b>", "a", "a");
+        assertLines(30, "a <b style='padding-right:20px'>a </b><br>a", "a", "a", "a");
+        assertLines(30, "a <b style='padding-left:20px'><br></b>a", "a", "", "a");
+        assertLines(0, "a <br>a", "a", "a");
     }
 
     private static void assertLines(int width, String content, String... expected) {

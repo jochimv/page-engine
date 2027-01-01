@@ -39,6 +39,9 @@ final class Segmenter {
                 segment.add(end(end));
             }
             case InlineItem.LineBreak lineBreak -> {
+                if (previous == ' ' && current.widthOfStartsAtEnd() > 0) {
+                    moveStartsToNewSegment();
+                }
                 current.endLine();
                 startSegment();
                 previous = 0;
@@ -54,20 +57,25 @@ final class Segmenter {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (LineBreaks.allowedBetween(beforePrevious, previous, c)) {
-                List<Piece> starts = List.of();
                 if (i > start) {
                     current.add(new Piece.Text(item, positions, start, i));
+                    startSegment();
                 } else {
-                    starts = current.removeStartsAtEnd();
+                    moveStartsToNewSegment();
                 }
-                startSegment();
-                starts.forEach(current::add);
                 start = i;
             }
             beforePrevious = previous;
             previous = c;
         }
         current.add(new Piece.Text(item, positions, start, text.length()));
+    }
+
+    /** Keeps elements that have started, but have no content yet, together with the content that comes now. */
+    private void moveStartsToNewSegment() {
+        List<Piece> starts = current.removeStartsAtEnd();
+        startSegment();
+        starts.forEach(current::add);
     }
 
     private void startSegment() {
