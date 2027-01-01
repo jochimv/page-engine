@@ -35,6 +35,11 @@ public final class Selector {
         return specificity;
     }
 
+    /** The name that an element must have, or null if it can have any. */
+    public String elementName() {
+        return steps.get(steps.size() - 1).compound().elementName();
+    }
+
     public boolean matches(Element element) {
         int last = steps.size() - 1;
         if (!steps.get(last).compound().matches(element)) {
