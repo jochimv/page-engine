@@ -43,3 +43,11 @@ u, ins { text-decoration: underline }
 s, strike, del { text-decoration: line-through }
 pre, listing, xmp { white-space: pre }
 nobr { white-space: nowrap }
+
+a[href] { color: #0000ee; text-decoration: underline }
+abbr[title], acronym[title] { text-decoration: underline dotted }
+q::before { content: "“" }
+q::after { content: "”" }
+q q::before { content: "‘" }
+q q::after { content: "’" }
+[hidden], area, dialog:not([open]), details:not([open]) > :not(summary) { display: none }

@@ -156,6 +156,8 @@ final class SelectorParser {
                 case "first-child" -> new Condition.NthChild(0, 1);
                 case "last-child" -> new Condition.LastChild();
                 case "root" -> new Condition.Root();
+                // Links are never shown as visited.
+                case "link", "any-link" -> new Condition.Link();
                 default -> null;
             };
         }

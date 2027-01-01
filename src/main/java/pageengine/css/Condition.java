@@ -10,6 +10,14 @@ sealed interface Condition {
 
     boolean matches(Element element);
 
+    record Link() implements Condition {
+
+        @Override
+        public boolean matches(Element element) {
+            return element.name().matches("a|area") && element.attribute("href") != null;
+        }
+    }
+
     /** @param operator what is in front of the "=", or null if the attribute only has to be there */
     record Attribute(String name, String operator, String value, boolean ignoreCase) implements Condition {
 

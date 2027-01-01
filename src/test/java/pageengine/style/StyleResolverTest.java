@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import pageengine.css.PseudoElement;
 import pageengine.font.FontFace;
 import pageengine.html.Element;
 import pageengine.html.HtmlParser;
@@ -38,6 +39,18 @@ class StyleResolverTest {
         assertEquals(new Size.Px(0), style("* { margin: 0 }", "<p id=x>").margin().top());
         assertEquals(new Size.Px(16), style("", "<p id=x>").margin().top());
         assertEquals(Style.Display.NONE, style("", "<title id=x>").display());
+    }
+
+    @Test
+    void linksAndQuotesHaveDefaultStyles() {
+        assertEquals(0x0000ee, style("", "<a href=x id=x>").color());
+        assertEquals(0, style("", "<a id=x>").color());
+        assertEquals(0xff0000, style("a:link { color: red }", "<a href=x id=x>").color());
+        assertEquals(0, style("a:link { color: red }", "<a id=x>").color());
+        assertEquals(Style.Display.NONE, style("", "<p hidden id=x>").display());
+        Element quote = (Element) HtmlParser.parse("<body><q>").childElements().get(1).children().get(0);
+        StyleResolver resolver = new StyleResolver(quote, PageFiles.NONE, new Viewport(800, 600));
+        assertEquals("“", resolver.resolve(quote, PseudoElement.BEFORE, resolver.resolve(quote, null)).content());
     }
 
     @Test

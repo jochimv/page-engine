@@ -91,11 +91,12 @@ public final class StyleResolver {
      * @param style the style of the element itself
      */
     public Style resolve(Element element, PseudoElement pseudoElement, Style style) {
+        List<Declaration> defaults = defaultRules.declarationsFor(element, pseudoElement);
         List<Declaration> declarations = pageRules.declarationsFor(element, pseudoElement);
-        if (declarations.isEmpty()) {
+        if (defaults.isEmpty() && declarations.isEmpty()) {
             return null;
         }
-        Style result = compute(List.of(), declarations, style);
+        Style result = compute(defaults, declarations, style);
         return result.content() == null ? null : result;
     }
 
